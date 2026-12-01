@@ -109,6 +109,13 @@
 
             <p class="cpu__ultimo" id="cpuUltimo" hidden></p>
         </section>
+
+        {{-- RF-016: corregir un cierre ya hecho --}}
+        <a class="cierre__ajustes" href="{{ route('cierre.ajustes.index') }}">
+            <i class="fas fa-pen-to-square"></i>
+            <span><strong>¿Te equivocaste en un cierre anterior?</strong><small>Corrige el conteo o un gasto sin tocar el cierre original</small></span>
+            <i class="fas fa-chevron-right"></i>
+        </a>
     </main>
 
     {{-- Confirmación (el cierre no se puede deshacer) --}}
@@ -116,7 +123,7 @@
         <div class="cierre-modal__caja" role="dialog" aria-modal="true">
             <h2>¿Cerrar la caja?</h2>
             <p id="textoConfirmar"></p>
-            <p><strong>Después de cerrar no se puede modificar.</strong></p>
+            <p><strong>Después de cerrar no se puede modificar.</strong> Si te equivocas, podrás pedir un ajuste.</p>
             <div class="cierre-modal__botones">
                 <button type="button" class="cierre__btn cierre__btn--sec" id="noConfirmar">Revisar</button>
                 <button type="button" class="cierre__btn" id="siConfirmar">Sí, cerrar</button>

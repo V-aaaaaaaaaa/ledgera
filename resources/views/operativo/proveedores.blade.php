@@ -39,6 +39,7 @@
                         <th>Proveedor</th>
                         <th>Teléfono</th>
                         <th>Contacto</th>
+                        <th>Le debes</th>
                         <th class="col-actions"></th>
                     </tr>
                 </thead>
@@ -51,6 +52,39 @@
             </div>
         </div>
     </main>
+
+    {{-- Cuenta con el proveedor: facturas, lo recibido y los pagos --}}
+    <div class="modal-overlay" id="modalCuenta">
+        <div class="modal-box cta">
+            <div class="modal-header">
+                <div>
+                    <h3 id="ctaNombre">Cuenta</h3>
+                    <p class="cta__sub" id="ctaSub"></p>
+                </div>
+                <button class="modal-close" data-close="modalCuenta">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="cta__cuerpo">
+                <div class="cta__resumen" id="ctaResumen"></div>
+
+                <div class="cta__barra">
+                    <div class="cta__filtros" id="ctaFiltros">
+                        <button type="button" data-filtro-cta="todas" class="activo">Todas</button>
+                        <button type="button" data-filtro-cta="pendientes">Por pagar</button>
+                        <button type="button" data-filtro-cta="pagadas">Pagadas</button>
+                    </div>
+                    <a class="cta__pagar" id="ctaPagar" href="{{ route('egresos.index') }}" hidden>
+                        <i class="fas fa-money-bill-wave"></i> Registrar un pago
+                    </a>
+                </div>
+
+                <div id="ctaFacturas" class="cta__facturas"></div>
+                <p class="cta__nota" id="ctaNota" hidden></p>
+            </div>
+        </div>
+    </div>
 
     {{-- Una sola ventana para crear y editar --}}
     <div class="modal-overlay" id="modalProveedor">

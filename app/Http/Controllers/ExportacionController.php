@@ -126,6 +126,40 @@ class ExportacionController extends Controller
             ['Abonos en efectivo', 'pesos'], ['Egresos en efectivo', 'pesos'], ['Esperado', 'pesos'], ['Contado', 'pesos'],
             ['Diferencia', 'pesos'], ['Explicación', 'texto'], ['Cierre del puesto', 'texto'],
         ], $individuales);
+
+        // RF-016: correcciones hechas después del cierre (el cierre original nunca cambia)
+        $tipos = ['Correccion_conteo' => 'Corrección del conteo', 'Egreso_omitido' => 'Gasto que no se registró',
+                  'Correccion_egreso' => 'Corrección de un gasto'];
+        $ajustes = DB::table('ajustes_post_cierre as a')
+            ->join('cierres_caja as c', 'c.id_cierre', '=', 'a.id_cierre')
+            ->join('usuarios as uc', 'uc.id_usuario', '=', 'c.id_usuario')
+            ->join('usuarios as us', 'us.id_usuario', '=', 'a.id_solicitante')
+            ->leftJoin('usuarios as ur', 'ur.id_usuario', '=', 'a.id_resolutor')
+            ->where('a.id_puesto', $puesto)
+            ->whereBetween('a.fecha_solicitud', [$desde, $hasta])
+            ->orderBy('a.fecha_solicitud')
+            ->get(['a.*', 'c.fecha_registro as fecha_cierre', 'uc.nombre_completo as duenio_caja',
+                   'us.nombre_completo as solicitante', 'ur.nombre_completo as resolutor'])
+            ->map(fn ($a) => [
+                $this->fecha($a->fecha_solicitud),
+                'Caja de ' . $a->duenio_caja . ' · ' . $this->fecha($a->fecha_cierre),
+                $tipos[$a->tipo] ?? $a->tipo,
+                $a->valor_anterior,
+                $a->valor_nuevo,
+                $a->medio_pago,
+                $a->efecto_contado - $a->efecto_esperado,
+                $a->motivo,
+                $a->solicitante,
+                $a->estado,
+                $a->resolutor,
+                $a->motivo_rechazo,
+            ]);
+
+        $x->hoja('Ajustes después del cierre', [
+            ['Pedido el', 'texto'], ['Cierre', 'texto'], ['Tipo', 'texto'], ['Valor anterior', 'pesos'],
+            ['Valor nuevo', 'pesos'], ['Medio', 'texto'], ['Cambio en la diferencia', 'pesos'], ['Motivo', 'texto'],
+            ['Pidió', 'texto'], ['Estado', 'texto'], ['Aprobó / rechazó', 'texto'], ['Motivo del rechazo', 'texto'],
+        ], $ajustes);
     }
 
     private function ventas(ExcelSimple $x, int $puesto, string $desde, string $hasta): void

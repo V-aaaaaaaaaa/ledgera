@@ -330,7 +330,7 @@
                         <th>Tipo</th>
                         <th>Unidad comercial</th>
                         <th>Existencias</th>
-                        <th>Precio de venta</th>
+                        <th>Precio de hoy</th>
                         <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
@@ -382,11 +382,19 @@
 
                             </td>
 
+                            {{-- Precio del día (RF-007): se toca para cambiarlo ahí mismo --}}
                             <td class="cat-money">
 
-                                {{ $r->precio_venta_diario > 0
-                                    ? $moneda($r->precio_venta_diario)
-                                    : 'Sin precio' }}
+                                <button type="button"
+                                        class="precio-dia {{ $r->precio_venta_diario > 0 ? '' : 'sin-precio' }}"
+                                        data-precio-id="{{ $r->id_inventario }}"
+                                        data-precio="{{ (int) $r->precio_venta_diario }}"
+                                        title="Cambiar el precio de hoy">
+                                    <span class="precio-dia__valor">{{ $r->precio_venta_diario > 0
+                                        ? $moneda($r->precio_venta_diario)
+                                        : 'Poner precio' }}</span>
+                                    <i class="fas fa-pen"></i>
+                                </button>
 
                             </td>
 
@@ -854,6 +862,7 @@
 
     @include('catalogos.registro-producto')
     @include('catalogos.ajuste-inventario')
+    @include('catalogos.precio-dia')
 
 @else
 

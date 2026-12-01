@@ -9,8 +9,10 @@ use App\Http\Controllers\ConfiguracionInicialController;
 use App\Http\Controllers\EgresoController;
 use App\Http\Controllers\EntradaMercanciaController;
 use App\Http\Controllers\ActividadNegocioController;
+use App\Http\Controllers\AjusteCierreController;
 use App\Http\Controllers\AjusteInventarioController;
 use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\PrecioController;
 use App\Http\Controllers\IncidenciaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProveedorController;
@@ -104,6 +106,22 @@ Route::prefix('cierre-caja')->name('cierre.')->group(function () {
     Route::post('/', [CierreCajaController::class, 'cerrar'])
         ->name('cerrar');
 
+    // Ajustes después del cierre (RF-016): el vendedor solicita, el Dueño o el encargado aprueba.
+    // El cierre original nunca se modifica.
+    Route::get('/ajustes', [AjusteCierreController::class, 'index'])
+        ->name('ajustes.index');
+
+    Route::get('/ajustes/datos', [AjusteCierreController::class, 'datos'])
+        ->name('ajustes.datos');
+
+    Route::post('/ajustes', [AjusteCierreController::class, 'solicitar'])
+        ->name('ajustes.solicitar');
+
+    Route::post('/ajustes/{ajuste}/resolver', [AjusteCierreController::class, 'resolver'])
+        ->whereNumber('ajuste')
+        ->middleware('poder:ajustes_cierre')
+        ->name('ajustes.resolver');
+
     // Cierre del puesto: cualquiera del puesto, cuando todas las cajas estén cerradas
     Route::get('/puesto', [CierrePuestoController::class, 'estado'])
         ->name('puesto.estado');
@@ -139,6 +157,10 @@ Route::middleware('poder:gestionar_proveedores')
 
         Route::put('/{proveedor}', [ProveedorController::class, 'update'])
             ->name('update');
+
+        // Cuenta con el proveedor: facturas, lo recibido y los pagos
+        Route::get('/{proveedor}/cuenta', [ProveedorController::class, 'cuenta'])
+            ->name('cuenta');
 
         Route::post('/{proveedor}/estado', [
             ProveedorController::class, 'cambiarEstado'
@@ -257,6 +279,11 @@ Route::prefix('catalogos/{tipo}')
 
 Route::post('/inventario/ajustes', [AjusteInventarioController::class, 'store'])
     ->name('inventario.ajuste');
+
+// Precio del día — RF-007 (Dueño y Vendedor)
+Route::put('/inventario/{inventario}/precio', [PrecioController::class, 'actualizar'])
+    ->whereNumber('inventario')
+    ->name('inventario.precio');
 
 Route::prefix('entradas-mercancia')
     ->name('entradas.')

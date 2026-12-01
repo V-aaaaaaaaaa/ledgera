@@ -22,6 +22,8 @@ class ProveedorController extends Controller
 {
     use RespondeJson;
 
+    private const MAX_FACTURAS = 200;   // las más recientes; lo anterior está en Exportaciones
+
     // Pantalla de gestión (solo Dueño: lo protege la ruta)
     public function index(): View
     {
@@ -40,16 +42,110 @@ class ProveedorController extends Controller
             $consulta->where('estado', 'Activo');
         }
 
+        // Cuánto se le debe a cada uno (solo para quien gestiona proveedores)
+        $deudas = $actor->puede('gestionar_proveedores')
+            ? DB::table('v_entradas_saldo')
+                ->where('id_puesto', $actor->id_puesto)
+                ->where('saldo_pendiente', '>', 0)
+                ->groupBy('id_proveedor')
+                ->selectRaw('id_proveedor, SUM(saldo_pendiente) AS debe, COUNT(*) AS facturas')
+                ->get()->keyBy('id_proveedor')
+            : collect();
+
         $proveedores = $consulta
             ->orderBy('estado')                 // Activos primero
             ->orderBy('nombre_razon_social')
             ->get()
-            ->map(fn (Proveedor $p) => $p->paraPantalla());
+            ->map(fn (Proveedor $p) => $p->paraPantalla() + [
+                'debe' => (float) ($deudas[$p->id_proveedor]->debe ?? 0),
+                'facturas_pendientes' => (int) ($deudas[$p->id_proveedor]->facturas ?? 0),
+            ]);
 
         return response()->json([
             'ok' => true,
             'proveedores' => $proveedores,
             'puede_desactivar' => $actor->rol === 'Dueno',   // nunca se delega
+        ]);
+    }
+
+    // Cuenta con el proveedor: facturas (pagadas y por pagar), qué se recibió y cada pago hecho.
+    public function cuenta(Request $request, Proveedor $proveedor): JsonResponse
+    {
+        if ((int) $proveedor->id_puesto !== (int) $request->user()->id_puesto) {
+            $this->abortar('Ese proveedor no existe.', 404);
+        }
+
+        $facturas = DB::table('v_entradas_saldo as s')
+            ->join('entradas_mercancia as e', 'e.id_entrada', '=', 's.id_entrada')
+            ->join('usuarios as u', 'u.id_usuario', '=', 'e.id_usuario')
+            ->where('s.id_proveedor', $proveedor->id_proveedor)
+            ->orderByDesc('e.fecha_entrada')
+            ->orderByDesc('e.id_entrada')
+            ->limit(self::MAX_FACTURAS)
+            ->get(['s.id_entrada', 'e.documento_soporte', 'e.fecha_entrada', 'u.nombre_completo',
+                   's.valor_acordado', 's.pagado', 's.saldo_pendiente', 's.estado_pago']);
+
+        $ids = $facturas->pluck('id_entrada');
+
+        // Qué llegó en cada factura
+        $productos = DB::table('detalle_entrada as d')
+            ->join('inventario_calidades as i', 'i.id_inventario', '=', 'd.id_inventario')
+            ->join('tipos_producto as t', 't.id_tipo', '=', 'i.id_tipo')
+            ->join('productos as p', 'p.id_producto', '=', 't.id_producto')
+            ->whereIn('d.id_entrada', $ids)
+            ->orderBy('d.id_detalle_entrada')
+            ->get(['d.id_entrada', 'p.nombre_producto', 't.nombre_tipo', 'i.unidad_comercial',
+                   'd.cantidad_recibida', 'd.costo_unitario', 'd.subtotal'])
+            ->groupBy('id_entrada');
+
+        // Cada pago (un pago puede repartirse entre varias facturas)
+        $pagos = DB::table('pagos_proveedor_detalle as pd')
+            ->join('egresos_caja as g', 'g.id_egreso', '=', 'pd.id_egreso')
+            ->join('usuarios as u', 'u.id_usuario', '=', 'g.id_usuario')
+            ->whereIn('pd.id_entrada', $ids)
+            ->orderBy('g.fecha_egreso')
+            ->get(['pd.id_entrada', 'pd.id_egreso', 'pd.monto_aplicado', 'g.fecha_egreso', 'g.medio_pago',
+                   'g.nota', 'u.nombre_completo'])
+            ->groupBy('id_entrada');
+
+        $fecha = fn ($f) => date('d/m/Y g:i a', strtotime($f));
+
+        return response()->json([
+            'ok' => true,
+            'proveedor' => $proveedor->paraPantalla(),
+            'resumen' => [
+                'comprado' => (float) $facturas->sum('valor_acordado'),
+                'pagado' => (float) $facturas->sum('pagado'),
+                'debe' => (float) $facturas->sum('saldo_pendiente'),
+                'facturas' => $facturas->count(),
+                'por_pagar' => $facturas->where('saldo_pendiente', '>', 0)->count(),
+                'recortado' => $facturas->count() >= self::MAX_FACTURAS,
+            ],
+            'facturas' => $facturas->map(fn ($f) => [
+                'id' => $f->id_entrada,
+                'documento' => $f->documento_soporte,
+                'fecha' => $fecha($f->fecha_entrada),
+                'registro' => $f->nombre_completo,
+                'valor' => (float) $f->valor_acordado,
+                'pagado' => (float) $f->pagado,
+                'saldo' => (float) $f->saldo_pendiente,
+                'estado' => $f->estado_pago,
+                'productos' => ($productos[$f->id_entrada] ?? collect())->map(fn ($d) => [
+                    'nombre' => $d->nombre_producto . ' ' . $d->nombre_tipo
+                        . ($d->unidad_comercial !== 'Por definir' ? ' · ' . $d->unidad_comercial : ''),
+                    'cantidad' => (int) $d->cantidad_recibida,
+                    'costo' => (float) $d->costo_unitario,
+                    'subtotal' => (float) $d->subtotal,
+                ])->values(),
+                'pagos' => ($pagos[$f->id_entrada] ?? collect())->map(fn ($g) => [
+                    'recibo' => $g->id_egreso,
+                    'fecha' => $fecha($g->fecha_egreso),
+                    'monto' => (float) $g->monto_aplicado,
+                    'medio' => $g->medio_pago,
+                    'quien' => $g->nombre_completo,
+                    'nota' => $g->nota,
+                ])->values(),
+            ])->values(),
         ]);
     }
 

@@ -26,14 +26,15 @@ class ActividadNegocioController extends Controller
 
     public const TIPOS = [
         'Venta', 'Venta anulada', 'Abono', 'Egreso', 'Entrada de mercancía',
-        'Ajuste de inventario', 'Apertura de caja', 'Cierre de caja', 'Cierre del puesto', 'Cambio', 'Ingreso',
+        'Ajuste de inventario', 'Apertura de caja', 'Cierre de caja', 'Cierre del puesto', 'Ajuste de cierre', 'Cambio', 'Ingreso',
     ];
 
     private const POR_PAGINA = 30;
     private const MAX_DIAS = 92;   // rango máximo para que la consulta no se vuelva pesada
 
     // Estas acciones de auditoría ya salen desde su propia tabla (no se repiten)
-    private const ACCIONES_REPETIDAS = ['CAJA_ABIERTA', 'CAJA_CERRADA', 'EGRESO_REGISTRADO', 'CIERRE_PUESTO', 'AJUSTE_INVENTARIO'];
+    private const ACCIONES_REPETIDAS = ['CAJA_ABIERTA', 'CAJA_CERRADA', 'EGRESO_REGISTRADO', 'CIERRE_PUESTO', 'AJUSTE_INVENTARIO',
+        'AJUSTE_CIERRE_SOLICITADO', 'AJUSTE_CIERRE_APROBADO', 'AJUSTE_CIERRE_RECHAZADO'];
 
     // Acciones de la auditoría que se muestran como "Ingreso" (entradas al sistema)
     private const ACCIONES_INGRESO = ['INGRESO', 'LOGIN_FALLIDO', 'LOGIN_RECHAZADO', 'CUENTA_BLOQUEADA'];
@@ -240,6 +241,28 @@ class ActividadNegocioController extends Controller
                            CONCAT(IF(cp.diferencia > 0, ' · Sobró $', ' · Faltó $'), {$pesos('ABS(cp.diferencia)')}))) AS detalle,
                     cp.efectivo_contado AS monto, 'Efectivo' AS medio,
                     IF(cp.cajas_con_descuadre > 0, 1, 0) AS alerta, NULL AS codigo");
+        }
+
+        if ($quiere('Ajuste de cierre')) {
+            // Siempre es alerta: alguien corrigió plata de un cierre ya hecho
+            $partes[] = DB::table('ajustes_post_cierre as ap')
+                ->join('cierres_caja as cc', 'cc.id_cierre', '=', 'ap.id_cierre')
+                ->join('usuarios as uc', 'uc.id_usuario', '=', 'cc.id_usuario')
+                ->leftJoin('usuarios as ur', 'ur.id_usuario', '=', 'ap.id_resolutor')
+                ->where('ap.id_puesto', $puesto)
+                ->whereBetween('ap.fecha_solicitud', [$desde, $hasta])
+                ->selectRaw("ap.fecha_solicitud AS fecha, 'Ajuste de cierre' AS tipo, ap.id_solicitante AS id_usuario,
+                    CONCAT(CASE ap.tipo WHEN 'Correccion_conteo' THEN 'Corrección del conteo'
+                                        WHEN 'Egreso_omitido' THEN 'Gasto que no se registró'
+                                        ELSE 'Corrección de un gasto' END,
+                        ' · Caja de ', uc.nombre_completo, ' (', DATE_FORMAT(cc.fecha_registro, '%d/%m'), ')',
+                        ' · $', {$pesos('ap.valor_anterior')}, ' → $', {$pesos('ap.valor_nuevo')},
+                        ' · ', ap.motivo,
+                        CASE ap.estado WHEN 'Pendiente' THEN ' · Esperando aprobación'
+                                       WHEN 'Aprobado' THEN CONCAT(' · Aprobado por ', COALESCE(ur.nombre_completo, ''))
+                                       ELSE CONCAT(' · Rechazado por ', COALESCE(ur.nombre_completo, ''),
+                                                   ': ', COALESCE(ap.motivo_rechazo, '')) END) AS detalle,
+                    ap.valor_nuevo AS monto, ap.medio_pago AS medio, 1 AS alerta, NULL AS codigo");
         }
 
         if ($quiere('Cambio', 'Ingreso')) {

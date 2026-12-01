@@ -162,3 +162,13 @@ section[hidden] { display: none; }
 .cierre-modal__caja h2 { margin: 0 0 8px; }
 
 .cierre-modal__botones { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+
+/* ---------- Enlace a ajustes después del cierre (RF-016) ---------- */
+.cierre__ajustes {
+    display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 14px 16px;
+    border: 1px dashed var(--borde); border-radius: 14px; background: #fff; color: var(--acento-oscuro); text-decoration: none;
+}
+.cierre__ajustes:hover { border-color: var(--acento); background: var(--claro); }
+.cierre__ajustes > i:first-child { font-size: 20px; color: var(--acento); }
+.cierre__ajustes span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cierre__ajustes small { color: var(--texto-suave); font-size: 13px; }

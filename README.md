@@ -24,7 +24,7 @@ Construido con **Laravel 12 (MVC)**, MySQL, Blade, CSS y JavaScript.
    C:\xampp\php\php.exe artisan key:generate
    ```
 3. Abrir `.env` y poner la clave de tu MySQL en `DB_PASSWORD=` (déjala vacía si nunca la cambiaste).
-4. Crear la base de datos: en MySQL Workbench, ejecutar **en orden** los scripts de `database/sql/` (ver `database/sql/LEEME.md`).
+4. Crear la base de datos: en MySQL Workbench, abrir `database/sql/ledgera.sql` y ejecutarlo completo (⚡). Crea la base `ledgera` con todo y con datos de prueba.
 5. Poner una clave conocida al administrador de prueba:
    ```powershell
    C:\xampp\php\php.exe artisan tinker
@@ -50,4 +50,4 @@ Construido con **Laravel 12 (MVC)**, MySQL, Blade, CSS y JavaScript.
 ## Forma de trabajo en equipo
 - Una **rama por módulo**, creada desde `laravel` (por ejemplo `fiado-cartera`). No se trabaja directamente sobre `laravel`.
 - Antes de subir: probar el módulo con los tres roles y escribiendo a mano la URL de otro rol (debe rechazarla).
-- Los cambios a la base de datos van en un script SQL numerado dentro de `database/sql/` y se avisa al equipo.
+- Los cambios a la base de datos se hacen directamente en `database/sql/ledgera.sql` (un solo archivo) y se avisa al equipo para que lo vuelva a ejecutar.
