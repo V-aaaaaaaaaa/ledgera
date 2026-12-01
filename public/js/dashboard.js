@@ -8,7 +8,7 @@
 const PAGINAS_MODULO = {
   ventas:        '/ventas',  //Ventas
   inventario:    '/catalogos/productos',   // productos, presentaciones y entradas de mercancía
-  fiado:         null,   // '/fiado'
+  fiado:         '/fiados',  // Fiados
   egresos:       '/egresos',
   exportaciones: null,   // '/exportaciones'  (solo Dueño)
   equipo:        '/gestion/usuarios',   // solo Dueño, desde el menú del perfil

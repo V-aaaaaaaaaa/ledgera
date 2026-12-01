@@ -93,12 +93,11 @@ class CajaService
     }
 
     private function validarTransaccion(): void
-    {
-        if (DB::transactionLevel() === 0) {
-
-            throw new LogicException(
-                'El bloqueo de caja requiere una transacción.'
-            );
-        }
+{
+    if (DB::transactionLevel() === 0) {
+        throw new LogicException(
+            'El bloqueo de caja requiere una transacción.'
+        );
     }
+}
 }
