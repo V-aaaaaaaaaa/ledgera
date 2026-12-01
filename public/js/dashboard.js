@@ -6,7 +6,7 @@
 // Páginas de cada módulo. Mientras una no exista, déjala en null:
 // se muestra "pronto" en vez de un 404. Cuando la crees, pon su ruta.
 const PAGINAS_MODULO = {
-  ventas:        null,   // '/ventas'  (pendiente de portar a Laravel)
+  ventas:        '/ventas',  //Ventas
   inventario:    '/catalogos/productos',   // productos, presentaciones y entradas de mercancía
   fiado:         null,   // '/fiado'
   egresos:       '/egresos',

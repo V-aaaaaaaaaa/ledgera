@@ -14,6 +14,7 @@ use App\Http\Controllers\IncidenciaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProveedorController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\VentaController;
 
 // =====================================================
 // DASHBOARD OPERATIVO
@@ -250,3 +251,17 @@ Route::prefix('entradas-mercancia')
         Route::post('/', [EntradaMercanciaController::class, 'store'])
             ->name('store');
     });
+
+// =====================================================
+// VENTAS
+// =====================================================
+
+Route::prefix('ventas')->name('ventas.')->group(function () {
+
+    Route::get('/', [VentaController::class, 'index'])
+        ->name('index');
+
+    Route::post('/', [VentaController::class, 'store'])
+        ->name('store');
+
+});
