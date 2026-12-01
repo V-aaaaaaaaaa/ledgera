@@ -254,6 +254,8 @@ filtros.forEach(boton => {
 
                 document.getElementById('abonoSaldo')
                     .textContent = moneda(saldo);
+                document.getElementById('montoPagoCompleto')
+                    .textContent = moneda(saldo);
 
                 mensaje.hidden = true;
 
@@ -313,7 +315,7 @@ monto.addEventListener('input', () => {
 
     pagarCompleto.addEventListener('click', () => {
 
-        monto.value = (saldo / 100).toFixed(2);
+        monto.value = formatoMonto(saldo);
 
         calcularAbono();
 
@@ -368,7 +370,10 @@ monto.addEventListener('input', () => {
         cerrar.disabled = true;
         monto.disabled = true;
         medio.disabled = true;
-        pagarCompleto.disabled = true;
+        pagarCompleto.addEventListener('click', () => {
+        monto.value = formatoMonto(saldo);
+        calcularAbono();
+    });
 
         confirmar.textContent = 'Registrando...';
         mensaje.hidden = true;

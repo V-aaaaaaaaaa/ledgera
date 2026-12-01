@@ -346,7 +346,13 @@
                     placeholder="Ej: 150.000,00" required>
 
                 <button type="button" id="pagarCompleto" class="fia-pagar-completo">
-                    Pagar deuda completa
+
+                    <i class="fas fa-check-circle"></i>
+
+                    <span>Pagar deuda completa</span>
+
+                    <strong id="montoPagoCompleto"></strong>
+
                 </button>
 
                 <label for="medioAbono">Medio de pago</label>

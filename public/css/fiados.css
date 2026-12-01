@@ -502,14 +502,34 @@
 }
 
 .fia-pagar-completo {
-    align-self: flex-start;
-    border: none;
-    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--fia-primary);
+    border-radius: 10px;
+    background: #edf5f0;
     color: var(--fia-primary);
     font: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    transition: background .2s ease;
+}
+
+.fia-pagar-completo strong {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.fia-pagar-completo:hover {
+    background: #dcece3;
+}
+
+.fia-pagar-completo:disabled {
+    opacity: .5;
+    cursor: not-allowed;
 }
 
 .fia-modal-total {
