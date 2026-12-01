@@ -10,6 +10,7 @@ use App\Http\Controllers\EgresoController;
 use App\Http\Controllers\EntradaMercanciaController;
 use App\Http\Controllers\ActividadNegocioController;
 use App\Http\Controllers\AjusteInventarioController;
+use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\IncidenciaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProveedorController;
@@ -50,7 +51,7 @@ Route::middleware('rol:Dueno')
     });
 
 // =====================================================
-// APERTURA DE CAJA — RF-020
+// APERTURA DE CAJA 
 // =====================================================
 
 Route::prefix('caja')->name('caja.')->group(function () {
@@ -66,7 +67,7 @@ Route::prefix('caja')->name('caja.')->group(function () {
 });
 
 // =====================================================
-// EGRESOS — RF-014
+// EGRESOS 
 // =====================================================
 
 Route::prefix('egresos')->name('egresos.')->group(function () {
@@ -89,7 +90,7 @@ Route::prefix('egresos')->name('egresos.')->group(function () {
 });
 
 // =====================================================
-// CIERRE DE CAJA — RF-015
+// CIERRE DE CAJA 
 // =====================================================
 
 Route::prefix('cierre-caja')->name('cierre.')->group(function () {
@@ -144,6 +145,23 @@ Route::middleware('poder:gestionar_proveedores')
         ])
             ->middleware('rol:Dueno')
             ->name('estado');
+    });
+
+// =====================================================
+// EXPORTACIONES — RF-018 / RF-019 (solo Dueño, descarga Excel)
+// =====================================================
+
+Route::middleware('rol:Dueno')
+    ->prefix('exportaciones')
+    ->name('exportaciones.')
+    ->group(function () {
+
+        Route::get('/', [ExportacionController::class, 'index'])
+            ->name('index');
+
+        Route::get('/{reporte}', [ExportacionController::class, 'descargar'])
+            ->whereIn('reporte', array_keys(ExportacionController::REPORTES))
+            ->name('descargar');
     });
 
 // =====================================================

@@ -57,6 +57,7 @@ class Auditoria extends Model
         'PRESENTACION_CREADA' => 'Registró una presentación de producto',
         'AJUSTE_INVENTARIO' => 'Ajustó el inventario',
         'CIERRE_PUESTO' => 'Hizo el cierre del puesto',
+        'EXPORTACION_GENERADA' => 'Descargó un reporte',
         'UMBRAL_CAMBIADO' => 'Cambió el límite de descuadre de caja',
     ];
 

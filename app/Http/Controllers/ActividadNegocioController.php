@@ -51,19 +51,41 @@ class ActividadNegocioController extends Controller
         $tipos = array_values(array_intersect((array) $request->query('tipos', []), self::TIPOS));
         $usuario = $request->integer('usuario') ?: null;
         $buscar = trim((string) $request->query('buscar', ''));
+        $soloAlertas = $request->boolean('alertas');
 
         $union = $this->movimientos($puesto, $desde, $hasta, $tipos);
 
         if (!$union) {
-            return response()->json(['ok' => true, 'filas' => [], 'resumen' => [], 'hay_mas' => false, 'equipo' => $this->equipo($puesto)]);
+            return response()->json(['ok' => true, 'filas' => [], 'resumen' => [], 'hay_mas' => false, 'por_dia' => [], 'equipo' => $this->equipo($puesto)]);
         }
 
         $base = DB::query()->fromSub($union, 'm')
             ->when($usuario, fn ($q) => $q->where('m.id_usuario', $usuario))
             ->when($buscar !== '', fn ($q) => $q->where('m.detalle', 'like', '%' . $buscar . '%'));
 
+        // Resumen sin el filtro de "solo para revisar" (así las tarjetas siempre muestran todo)
+        $todo = clone $base;
+        if ($soloAlertas) {
+            $base->where('m.alerta', 1);
+        }
+
+        // Para la gráfica: ventas, egresos y cantidad de movimientos por día
+        $porDia = (clone $todo)
+            ->selectRaw("DATE(m.fecha) AS dia, COUNT(*) AS movimientos,
+                SUM(CASE WHEN m.tipo = 'Venta' THEN m.monto ELSE 0 END) AS ventas,
+                SUM(CASE WHEN m.tipo = 'Egreso' THEN m.monto ELSE 0 END) AS egresos")
+            ->groupBy(DB::raw('DATE(m.fecha)'))
+            ->orderBy('dia')
+            ->get()
+            ->map(fn ($d) => [
+                'dia' => Carbon::parse($d->dia)->format('d/m'),
+                'movimientos' => (int) $d->movimientos,
+                'ventas' => (float) $d->ventas,
+                'egresos' => (float) $d->egresos,
+            ]);
+
         // Resumen por tipo (con los mismos filtros)
-        $resumen = (clone $base)
+        $resumen = (clone $todo)
             ->selectRaw('m.tipo, COUNT(*) AS cantidad, SUM(m.monto) AS total, SUM(m.alerta) AS alertas')
             ->groupBy('m.tipo')
             ->get()
@@ -90,6 +112,7 @@ class ActividadNegocioController extends Controller
             'filas' => $filas->take(self::POR_PAGINA)->map(fn ($f) => $this->paraPantalla($f))->values(),
             'resumen' => $resumen,
             'hay_mas' => $hayMas,
+            'por_dia' => $porDia,
             'equipo' => $this->equipo($puesto),
         ]);
     }
@@ -98,7 +121,7 @@ class ActividadNegocioController extends Controller
 
     // Arma un UNION con cada tipo de movimiento. Cada parte filtra por puesto y fechas
     // (así aprovecha los índices de cada tabla). Todas devuelven las mismas columnas.
-    private function movimientos(int $puesto, string $desde, string $hasta, array $tipos): ?Builder
+    public function movimientos(int $puesto, string $desde, string $hasta, array $tipos): ?Builder
     {
         $quiere = fn (string ...$t) => empty($tipos) || count(array_intersect($t, $tipos)) > 0;
         $partes = [];
@@ -250,7 +273,7 @@ class ActividadNegocioController extends Controller
         return $union;
     }
 
-    private function paraPantalla($f): array
+    public function paraPantalla($f): array
     {
         // Los cambios muestran el texto de la acción (ej.: "Registró un proveedor") + su detalle
         $detalle = $f->detalle;

@@ -20,6 +20,7 @@ body.tema-fiado      { --h: 6;   --s: 62%; }   /* coral */
 body.tema-egresos    { --h: 345; --s: 58%; }   /* vino */
 body.tema-cierre     { --h: 236; --s: 48%; }   /* índigo */
 body.tema-proveedores { --h: 190; --s: 60%; }  /* azul petróleo */
+body.tema-exportaciones { --h: 200; --s: 65%; } /* azul cielo */
 
 /* ---------- Tarjetas del dashboard: cada una con el color de su módulo ---------- */
 .card[data-modulo="usuarios"]      { --h: 212; --s: 62%; }
