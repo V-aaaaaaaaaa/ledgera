@@ -253,7 +253,7 @@ async function toggleActivo(u) {
 async function cambiarEncargado(u) {
     const activar = !u.encargado;
     const texto = activar
-        ? `¿Hacer encargado a ${u.nombre}?\n\nPodrá pagar a proveedores y crear o editar proveedores.\nNO podrá gestionar tu equipo, cambiar el límite de caja ni la configuración del puesto.`
+        ? `¿Hacer encargado a ${u.nombre}?\n\nPodrá: pagar a proveedores, crear y editar proveedores, crear productos nuevos y aprobar ajustes de cierres.\nNO podrá: gestionar tu equipo, cambiar el límite de caja, desactivar proveedores, exportar reportes ni ver la actividad del negocio.`
         : `¿Quitarle el encargo a ${u.nombre}?\nVolverá a ser un vendedor normal.`;
     if (!confirm(texto)) return;
 
