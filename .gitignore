@@ -21,3 +21,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Copias de seguridad de la base de datos (tienen datos reales: nunca a GitHub)
+/respaldo/copias/

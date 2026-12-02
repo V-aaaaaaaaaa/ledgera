@@ -13,9 +13,10 @@ sin tecnicismos y respuesta del servidor en menos de 500 ms. Sin conexión no se
 - Laravel 12 (PHP 8.2, MVC), MySQL (XAMPP), Blade + CSS + JavaScript propio (sin Vite ni frameworks de front).
 - Sesión por archivo, vida de 15 minutos de inactividad (RNF-004). Zona horaria America/Bogota (-05:00).
 - Ejecutar: `C:\xampp\php\php.exe artisan serve` → http://127.0.0.1:8000 (Apache y MySQL de XAMPP encendidos).
-- La BD `ledgera` se creó con el script SQL del equipo (tablas, triggers, procedimientos y vistas). **No usar `php artisan migrate`
-  con las migraciones por defecto** (están apartadas en `database/migraciones_laravel_originales/`). Cambios nuevos de BD: script SQL
-  numerado o migraciones propias de tablas nuevas, nunca recrear las existentes.
+- La BD `ledgera` sale de **un solo archivo**: `database/sql/ledgera.sql` (tablas, triggers, vistas y datos de prueba; borra y crea la base).
+  Después de ejecutarlo: `php artisan ledgera:cifrar-datos` (cifra cédulas y teléfonos de los datos de prueba).
+  **No usar `php artisan migrate`** (las migraciones por defecto están apartadas en `database/migraciones_laravel_originales/`).
+  Cambios de BD: se editan en ese mismo archivo, en la tabla que corresponda (nunca scripts numerados).
 - Credenciales de BD en `.env` (no se sube a git). Usuario `root` sin clave por defecto en XAMPP.
 
 ## Estructura y convenciones MVC
@@ -25,8 +26,11 @@ sin tecnicismos y respuesta del servidor en menos de 500 ms. Sin conexión no se
 - Middleware: `auth` → `cuenta` (cuenta y puesto activos, clave definitiva) → `rol:Dueno,Vendedor` (o `rol:Administrador`).
 - Vistas Blade en `resources/views` extendiendo `layouts/app` (secciones `titulo`, `contenido`; pilas `estilos` y `scripts`).
   El layout entrega `window.LEDGERA = { base, usuario }` y carga `public/js/api.js`.
-- Cada pantalla = una ruta web (vista) + rutas JSON en `routes/web.php` bajo el prefijo `/api/<modulo>`, con CSRF.
-  El JS llama con `api('/api/modulo/...')` (redirige solo si la sesión cae) o `ledgeraFetch` (sin redirección).
+- Cada pantalla = una ruta web (vista) + rutas JSON del mismo módulo (por ejemplo `/proveedores` y `/proveedores/datos`), con CSRF,
+  en `routes/modulos/operativo.php` o `routes/modulos/admin.php`.
+  El JS llama con `api('/modulo/...')` (redirige solo si la sesión cae) o `ledgeraFetch` (sin redirección).
+- Errores: `bootstrap/app.php` responde siempre JSON en español a las peticiones del JS; las páginas de error están en `resources/views/errors/`.
+  Para cortar una petición con un mensaje: `$this->abortar('mensaje', codigo)` (trait `RespondeJson`).
 - Respuestas JSON: `{ ok: true|false, mensaje: '...', ...datos }`. Errores con código HTTP correcto (400, 401, 403, 404, 409, 423).
 - CSS y JS de cada pantalla en `public/css` y `public/js`. Ocultar botones según el rol en el JS es solo estética; el control real va en middleware.
 - Operaciones que tocan varias tablas: `DB::transaction`. Stock: leer con `lockForUpdate()`. Dinero: calcular en centavos (enteros).
@@ -37,6 +41,9 @@ sin tecnicismos y respuesta del servidor en menos de 500 ms. Sin conexión no se
 - **Dueño**: un solo Dueño activo por puesto. Todo lo del Vendedor más: dashboard del puesto, costos y saldos de proveedores, registrar pagos a proveedores (solo el registro; el dinero no se paga desde la página),
   cambiar stock mínimo y precio del día, corrección de conteo, anular, "Mi equipo" (crear Vendedores y restablecer sus claves), reportes y exportar .xlsx,
   ajustes sobre días cerrados (con clave y justificación).
+- **Vendedor encargado** (no es un cuarto rol): Vendedor al que el Dueño activa la condición desde "Mi equipo". Recibe solo los poderes de
+  `Usuario::PODERES_DELEGABLES`: pagar proveedores, crear y editar proveedores, crear productos/tipos/presentaciones y resolver ajustes de cierres
+  (no los suyos). En código: `$usuario->puede('poder')` y middleware `poder:nombre`. Lo exclusivo del Dueño sigue con `rol:Dueno`.
 - **Vendedor**: ventas, fiado y abonos, inventario (consultar, registrar facturas de compra, mermas y devoluciones), egresos solo de
   "gasto de urgencia" y "otros", cierre de caja. No ve costos ni saldos de proveedores.
 - Login con **usuario y contraseña** (no hay correo ni registro público). Las cuentas las crean el Administrador (Dueños) y el Dueño (Vendedores).
@@ -44,42 +51,47 @@ sin tecnicismos y respuesta del servidor en menos de 500 ms. Sin conexión no se
   3 fallos seguidos bloquean 3 minutos. Contraseñas con bcrypt (`Hash::make`). Sin puesto asignado o con puesto inactivo no se puede entrar.
 
 ## Reglas de negocio ya definidas
-- **Producto y calidad**: cada producto define sus propias calidades (texto libre; las 5 de tomate Extra/Primera/Semi/Parejo/Riche son solo un ejemplo).
-  Productos sin calidad usan "Única". La BD compara sin distinguir mayúsculas ni tildes.
+- **Producto → tipo → presentación**: cada producto tiene tipos (variedades; antes se llamaban "calidades") y cada tipo sus presentaciones
+  (bulto, canastilla, kilo…) con stock y precio. Tablas: `productos` → `tipos_producto` → `inventario_calidades` (conserva ese nombre). La BD compara sin distinguir mayúsculas ni tildes.
 - **Venta** (3 pasos, menos de 10 s): producto+calidad → cantidad y precio (editable) → forma de pago (Efectivo, Nequi, Daviplata, Bre-B, Fiado, Mixto)
   y canal (Mostrador por defecto o Domicilio). Mixto = efectivo + fiado. Un producto por venta por ahora.
 - **Regla del 20 %**: si la cantidad supera el stock y `(cantidad - stock) * 5 < stock` → advertir y dejar vender; si no, o si el stock es 0 o negativo → bloquear.
 - **Fiado**: una deuda por venta (tabla `credito_cliente`) con el plazo del cliente (15 días por defecto); el vencimiento se calcula, no se escribe.
-  Abonos se aplican FIFO (la deuda más antigua primero) y no pueden superar la deuda total. Mora por transacción, no por cliente.
+  Cada abono se aplica a la deuda que el usuario elige (RN-CAR-003) y no puede superar su saldo. Mora por transacción, no por cliente.
   Cliente nuevo exige consentimiento Habeas Data (Ley 1581 de 2012), guardado con fecha en `clientes.consentimiento_datos`.
 - **Entrada de mercancía** = factura de compra de un proveedor (varias líneas con costo y precio de venta del día). Factura repetida del mismo proveedor se rechaza.
   El precio del día queda con el último ingresado. Los triggers suman stock y saldo del proveedor. El Vendedor también puede registrarla.
 - **Ajustes de inventario**: Merma (resta), Devolución (suma), Corrección de conteo (deja el stock en lo contado; solo Dueño). Motivo obligatorio.
-- **Cierre de caja**: efectivo esperado = base inicial + ventas en efectivo + abonos en efectivo − egresos en efectivo. Diferencia sobre el umbral del puesto exige
-  explicación. Confirmar escribiendo "CERRAR". Jornada cerrada queda bloqueada; los ajustes posteriores los hace el Dueño con clave, justificación y registro de auditoría.
+- **Caja**: cada persona abre y cierra **su propia caja** (`jornadas_caja`, una abierta por persona). Efectivo esperado = base inicial + ventas en efectivo
+  + abonos en efectivo − egresos en efectivo. Diferencia sobre el umbral del puesto exige explicación. Cuando todas las cajas están cerradas,
+  cualquiera del puesto hace el **cierre del puesto** (`cierres_puesto`), que las consolida.
+- **Ajustes después del cierre** (RF-016): el cierre nunca se modifica. El Vendedor pide el ajuste (conteo, gasto no registrado o gasto con monto mal);
+  el Dueño o el encargado lo aprueban con su clave o lo rechazan con motivo (`ajustes_post_cierre`).
 - **Egresos**: categorías Pago_proveedor, Gasto_urgencia, Otros. Gasto de urgencia y otros exigen nota. Un pago a proveedor no supera el saldo de la factura.
 - Facturación electrónica DIAN, nómina, pasarelas de pago y modo sin conexión están **fuera** del alcance de la v1.0.
 
-## Estado de la migración a Laravel
-Proyecto anterior en PHP plano (referencia, **no modificar**): `C:\xampp\htdocs\ledgera` — endpoints en `api/*.php`, pantallas `*.html`, `css/`, `js/`.
-Hecho en Laravel: configuración, modelos `Usuario` y `Puesto`, login/logout, cambio de clave, middleware `cuenta` y `rol`, layout, dashboard de Administrador y
-de Dueño/Vendedor (las tarjetas de módulos aún no navegan).
+## Estado del proyecto (diciembre de 2026)
+Hecho: login y claves, Administrador (usuarios, puestos, auditoría, incidencias, indicadores), inventario (productos, tipos, presentaciones,
+entradas, ajustes, precio del día), ventas, fiado y abonos, caja (cajas independientes, cierre de cada caja, cierre del puesto, ajustes después
+del cierre), egresos, proveedores con historial de facturas y pagos, "Mi equipo" con encargado, actividad del negocio y exportaciones (.xlsx).
+Seguridad: cifrado AES-256, política de datos (`/privacidad`), términos (`/terminos`), páginas de error y copias de seguridad (`respaldo/`).
 
-Por portar (en este orden), reutilizando HTML/CSS/JS del proyecto anterior y la lógica de su PHP:
-1. Administrador: Usuarios (`api/usuarios.php`) y Puestos (`api/puestos.php`).
-2. Ventas (`api/ventas.php`, `ventas.html`) e Inventario con Existencias, Entradas y Ajustes (`api/inventario.php`).
-Por construir (nuevos): Fiado con pestañas Cartera y Clientes (gestión de clientes: editar, desactivar, anonimizar por el Dueño), Egresos, Cierre de caja con historial,
-Proveedores (dentro de Inventario, solo Dueño, con pagos), Mi equipo, Exportaciones/Reportes (.xlsx, solo Dueño), anulación de ventas y entradas,
-Auditoría e incidencias e indicadores del sistema (Administrador), recuperación de clave del Dueño.
+Pendiente: anular ventas y entradas (RF-024), anonimizar clientes, recuperación de clave del Dueño, cajas que se quedan sin cerrar,
+datos de prueba coherentes y pruebas con los tres roles.
 
-## Pendientes de seguridad y calidad
-- Cifrado AES-256 de cédula y teléfono (RNF-014): decidir; cifrar rompe `UNIQUE` y búsquedas por esas columnas.
-- Registro de auditoría de acciones sensibles (restablecer clave, desactivar, ajustes, anulaciones).
-- Verificar RNF-009 (carga inicial < 2 MB): la imagen de fondo del login es externa.
+## Seguridad y datos personales
+- **Cifrado AES-256** (RNF-014) de `usuarios.num_identificacion` y `telefono` de clientes y proveedores, con la llave `APP_KEY` del `.env`.
+  En modelos: cast `App\Casts\Cifrado` (`Cifrado::class . ':huella'` llena también la columna `_hash`). Con `DB::table`: `App\Support\Cifrado::cifrar()`,
+  `descifrar()` y `huella()`. La huella (HMAC) permite `UNIQUE` y buscar por número completo. En la auditoría solo `Cifrado::enmascarar()` (******1234).
+- **Nunca cambiar ni perder el `APP_KEY`**: sin él no se leen los datos cifrados (cada integrante cifra sus datos con su propia llave).
+- Copias de seguridad (RNF-005): `respaldo/respaldar.bat` y `respaldo/restaurar.bat` (ver `respaldo/LEEME.md`).
+- Para presentar: en el `.env`, `APP_ENV=production` y `APP_DEBUG=false`.
+- Verificar RNF009 (carga inicial < 2 MB): la imagen de fondo del login es externa.
 - Pruebas manuales por rol antes de cada entrega: un Vendedor no debe poder abrir rutas de Dueño ni de Administrador (probar escribiendo la URL).
 
 ## Trabajo en equipo
-Una rama de git por módulo. El archivo `.env` y `vendor/` nunca se suben. Pedir confirmación antes de cambiar la estructura de la BD.
+Se trabaja en la rama `feature/integracion` y se une a `laravel` con un pull request (no crear una rama por cada cambio). El archivo `.env`,
+`vendor/` y `respaldo/copias/` nunca se suben. Pedir confirmación antes de cambiar la estructura de la BD.
 
 ## Reparto del trabajo y rutas por área
 - Rutas del Administrador: `routes/modulos/admin.php` (prefijo `/admin`, nombres `admin.*`).
@@ -88,7 +100,7 @@ Una rama de git por módulo. El archivo `.env` y `vendor/` nunca se suben. Pedir
 - Orden de trabajo del equipo: una persona termina Administrador (Usuarios y Puestos); otra termina la parte operativa (Ventas, Inventario y Fiado);
   cuando la parte operativa esté lista se agregan las pantallas y permisos exclusivos del Dueño.
 - Cambios de base de datos: se editan directamente en el archivo único `database/sql/ledgera.sql` (no crear scripts numerados) y avisar al otro integrante para que lo vuelva a ejecutar; cada uno tiene su MySQL local.
-- Antes de unir una rama a `main`: probar con los tres roles y escribiendo a mano las URL de otro rol (debe rechazarlas).
+- Antes de unir a `laravel`: probar con los tres roles y escribiendo a mano las URL de otro rol (debe rechazarlas).
 
 ## Auditoría
 - Toda acción sensible sobre cuentas, puestos y accesos llama `Auditoria::registrar('CODIGO', $idAfectado, $idPuesto, 'detalle')` (modelo `App\Models\Auditoria`).
