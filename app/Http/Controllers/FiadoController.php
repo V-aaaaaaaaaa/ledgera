@@ -9,6 +9,7 @@ use App\Models\Auditoria;
 use App\Services\CajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
+use App\Support\Cifrado;
 
 class FiadoController extends Controller
 {
@@ -25,13 +26,13 @@ class FiadoController extends Controller
         $fiados = DB::table('v_creditos_saldo as s')
             ->join('clientes as c', function ($join) {
                 $join->on('s.id_cliente', '=', 'c.id_cliente')
-                     ->on('s.id_puesto', '=', 'c.id_puesto');
+                    ->on('s.id_puesto', '=', 'c.id_puesto');
             })
             ->where('s.id_puesto', $actor->id_puesto)
             ->whereRaw(
-            's.estado_credito COLLATE utf8mb4_unicode_ci = ?',
-            ['Pendiente']
-)
+                's.estado_credito COLLATE utf8mb4_unicode_ci = ?',
+                ['Pendiente']
+            )
             ->select(
                 's.id_credito',
                 's.id_venta',
@@ -45,63 +46,70 @@ class FiadoController extends Controller
             )
             ->orderBy('c.nombre_completo')
             ->orderBy('s.fecha_vencimiento')
-            ->get();
+            ->get()
+            ->map(function ($fiado) {
+                $fiado->telefono = Cifrado::descifrar($fiado->telefono);
 
-// =====================================================
-// HISTORIAL DE ABONOS
-// =====================================================
+                return $fiado;
+            });
 
-$busquedaHistorial = $request->query('cliente_historial', '');
+        // =====================================================
+        // HISTORIAL DE ABONOS
+        // =====================================================
 
-$busquedaHistorial = is_string($busquedaHistorial)
-    ? trim($busquedaHistorial)
-    : '';
+        $busquedaHistorial = $request->query('cliente_historial', '');
 
-$historial = DB::table('abonos_cartera as a')
+        $busquedaHistorial = is_string($busquedaHistorial)
+            ? trim($busquedaHistorial)
+            : '';
 
-    ->join('creditos_cliente as cr', function ($join) {
-        $join->on('a.id_credito', '=', 'cr.id_credito')
-             ->on('a.id_puesto', '=', 'cr.id_puesto');
-    })
+        $historial = DB::table('abonos_cartera as a')
 
-    ->join('ventas as v', function ($join) {
-        $join->on('cr.id_venta', '=', 'v.id_venta')
-             ->on('cr.id_puesto', '=', 'v.id_puesto');
-    })
+            ->join('creditos_cliente as cr', function ($join) {
+                $join->on('a.id_credito', '=', 'cr.id_credito')
+                    ->on('a.id_puesto', '=', 'cr.id_puesto');
+            })
 
-    ->join('clientes as c', function ($join) {
-        $join->on('v.id_cliente', '=', 'c.id_cliente')
-             ->on('v.id_puesto', '=', 'c.id_puesto');
-    })
+            ->join('ventas as v', function ($join) {
+                $join->on('cr.id_venta', '=', 'v.id_venta')
+                    ->on('cr.id_puesto', '=', 'v.id_puesto');
+            })
 
-    ->join('usuarios as u',
-        'a.id_usuario', '=', 'u.id_usuario'
-    )
+            ->join('clientes as c', function ($join) {
+                $join->on('v.id_cliente', '=', 'c.id_cliente')
+                    ->on('v.id_puesto', '=', 'c.id_puesto');
+            })
 
-    ->where('a.id_puesto', $actor->id_puesto)
+            ->join(
+                'usuarios as u',
+                'a.id_usuario',
+                '=',
+                'u.id_usuario'
+            )
 
-    ->when($busquedaHistorial !== '', function ($query) use ($busquedaHistorial) {
+            ->where('a.id_puesto', $actor->id_puesto)
 
-        $query->where(
-            'c.nombre_completo',
-            'like',
-            '%' . $busquedaHistorial . '%'
-        );
+            ->when($busquedaHistorial !== '', function ($query) use ($busquedaHistorial) {
 
-    })
+                $query->where(
+                    'c.nombre_completo',
+                    'like',
+                    '%' . $busquedaHistorial . '%'
+                );
+            })
 
-    ->select(
-        'a.id_abono',
-        'a.id_credito',
-        'a.monto_recibido',
-        'a.monto_aplicado',
-        'a.medio_pago',
-        'a.fecha_abono',
-        'c.nombre_completo as cliente',
-        'u.nombre_completo as responsable'
-    )
+            ->select(
+                'a.id_abono',
+                'a.id_credito',
+                'a.monto_recibido',
+                'a.monto_aplicado',
+                'a.medio_pago',
+                'a.fecha_abono',
+                'c.nombre_completo as cliente',
+                'u.nombre_completo as responsable'
+            )
 
-    ->selectRaw('
+            ->selectRaw('
         EXISTS (
             SELECT 1
             FROM abonos_correcciones as x
@@ -109,19 +117,19 @@ $historial = DB::table('abonos_cartera as a')
         ) AS corregido
     ')
 
-    ->orderByDesc('a.id_abono')
+            ->orderByDesc('a.id_abono')
 
-    ->simplePaginate(10, ['*'], 'historial')
+            ->simplePaginate(10, ['*'], 'historial')
 
-    ->withQueryString()
+            ->withQueryString()
 
-    ->fragment('historialAbonos');
+            ->fragment('historialAbonos');
 
-    return view('operativo.fiados', compact(
-    'fiados',
-    'historial',
-    'busquedaHistorial'
-    ));
+        return view('operativo.fiados', compact(
+            'fiados',
+            'historial',
+            'busquedaHistorial'
+        ));
     }
 
     // =====================================================
@@ -161,12 +169,12 @@ $historial = DB::table('abonos_cartera as a')
 
         // Convertir centavos a decimal para MySQL.
 
-        $pesos = static fn (int $centavos): string =>
-            sprintf(
-                '%d.%02d',
-                intdiv($centavos, 100),
-                $centavos % 100
-            );
+        $pesos = static fn(int $centavos): string =>
+        sprintf(
+            '%d.%02d',
+            intdiv($centavos, 100),
+            $centavos % 100
+        );
 
         // 2. Ejecutar la operación financiera.
 
@@ -190,7 +198,6 @@ $historial = DB::table('abonos_cartera as a')
                 throw ValidationException::withMessages([
                     'caja' => 'Debes abrir tu caja antes de registrar abonos.'
                 ]);
-
             }
 
             // 4. Verificar y bloquear el crédito.
@@ -218,7 +225,6 @@ $historial = DB::table('abonos_cartera as a')
                 throw ValidationException::withMessages([
                     'credito' => 'Este fiado no tiene un saldo pendiente disponible.'
                 ]);
-
             }
 
             // Convertir el saldo decimal a centavos.
@@ -238,9 +244,8 @@ $historial = DB::table('abonos_cartera as a')
 
                 throw ValidationException::withMessages([
                     'monto_recibido' =>
-                        'El abono no puede superar el saldo pendiente.'
+                    'El abono no puede superar el saldo pendiente.'
                 ]);
-
             }
 
             $aplicado = $recibido;
@@ -316,7 +321,6 @@ $historial = DB::table('abonos_cartera as a')
                     : 'Pendiente',
 
             ];
-
         });
 
         // 9. Responder al navegador.
@@ -330,7 +334,5 @@ $historial = DB::table('abonos_cartera as a')
             'abono' => $resultado,
 
         ], 201);
-
     }
-
 }
