@@ -15,7 +15,8 @@
     @php
         $porCliente = $fiados->groupBy('id_cliente');
         $hoy = Carbon::today();
-        $vencidos = $fiados->filter(fn ($f) => Carbon::parse($f->fecha_vencimiento)->lt($hoy));
+        $esVencido = fn ($f) => Carbon::parse($f->fecha_vencimiento)->lt($hoy);
+        $vencidos = $fiados->filter($esVencido);
         $moneda = fn ($v) => '$' . number_format((float) $v, (float) $v == floor((float) $v) ? 0 : 2, ',', '.');
 
         // "Venció hace 3 días", "Vence hoy", "Vence en 5 días"
@@ -31,6 +32,7 @@
         };
         $iniciales = fn ($n) => collect(preg_split('/\s+/', trim(preg_replace('/\(.*\)/', '', $n))))
             ->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+        $plural = fn ($n, $uno, $varios) => $n . ' ' . ($n === 1 ? $uno : $varios);
     @endphp
 
     <header class="app-header">
@@ -46,115 +48,140 @@
 
     <main class="app-main fia">
 
-        <div class="fia__aviso" id="notificacionAbono" role="status" hidden>
-            <span aria-hidden="true">✓</span>
-            <div><strong>Abono registrado</strong><p>La deuda ya quedó actualizada.</p></div>
-        </div>
+        <p class="fia__aviso" id="notificacionAbono" role="status" hidden>
+            <strong>Abono registrado.</strong> La deuda ya quedó actualizada.
+        </p>
 
         {{-- ============ Cuánto te deben ============ --}}
         <section class="fia__resumen" aria-label="Resumen del fiado">
-            <div class="fia__total">
+            <div class="fia__cifra fia__cifra--total">
                 <span>Te deben</span>
                 <strong>{{ $moneda($fiados->sum('saldo_pendiente')) }}</strong>
-                <small>{{ $porCliente->count() }} {{ $porCliente->count() === 1 ? 'cliente' : 'clientes' }} · {{ $fiados->count() }} {{ $fiados->count() === 1 ? 'fiado' : 'fiados' }}</small>
+                <small>{{ $plural($fiados->count(), 'fiado pendiente', 'fiados pendientes') }}</small>
             </div>
             @if ($vencidos->count())
-                <button type="button" class="fia__vencido" data-filtro="vencidos">
-                    <span aria-hidden="true">⏰</span>
-                    <span><strong>{{ $moneda($vencidos->sum('saldo_pendiente')) }} ya se vencieron</strong>
-                        <small>{{ $vencidos->count() }} {{ $vencidos->count() === 1 ? 'fiado' : 'fiados' }} de {{ $vencidos->groupBy('id_cliente')->count() }} {{ $vencidos->groupBy('id_cliente')->count() === 1 ? 'cliente' : 'clientes' }} · Ver a quién cobrar</small></span>
+                <button type="button" class="fia__cifra fia__cifra--vencido" data-filtro="vencidos">
+                    <span>Ya se vencieron</span>
+                    <strong>{{ $moneda($vencidos->sum('saldo_pendiente')) }}</strong>
+                    <small>{{ $plural($vencidos->count(), 'fiado', 'fiados') }} de {{ $plural($vencidos->groupBy('id_cliente')->count(), 'cliente', 'clientes') }} · Ver a quién cobrar</small>
                 </button>
             @else
-                <div class="fia__vencido fia__vencido--ok">
-                    <span aria-hidden="true">👍</span>
-                    <span><strong>Nada vencido</strong><small>Todos los fiados están dentro del plazo.</small></span>
+                <div class="fia__cifra fia__cifra--ok">
+                    <span>Ya se vencieron</span>
+                    <strong>$0</strong>
+                    <small>Todos están dentro del plazo</small>
                 </div>
             @endif
-        </section>
-
-        {{-- ============ Buscar y filtrar ============ --}}
-        <section class="fia__herramientas">
-            <label class="fia__buscar">
-                <i class="fas fa-search" aria-hidden="true"></i>
-                <input type="search" id="buscarCliente" placeholder="Buscar por nombre o teléfono" autocomplete="off" aria-label="Buscar cliente">
-            </label>
-            <div class="fia__segmento" role="group" aria-label="Mostrar">
-                <button type="button" class="fia-filtro" data-filtro="todos" aria-pressed="true">Todos</button>
-                <button type="button" class="fia-filtro" data-filtro="vencidos" aria-pressed="false">Vencidos</button>
+            <div class="fia__cifra">
+                <span>Clientes que deben</span>
+                <strong>{{ $porCliente->count() }}</strong>
+                <small>{{ $porCliente->filter(fn ($c) => $c->contains($esVencido))->count() }} con algo vencido</small>
             </div>
         </section>
 
-        {{-- ============ El cuaderno: una hoja por cliente ============ --}}
-        <section class="fia__cuaderno" aria-label="Clientes que deben">
-            @forelse ($porCliente as $creditos)
-                @php
-                    $cliente = $creditos->first();
-                    $debeVencido = $creditos->contains(fn ($f) => Carbon::parse($f->fecha_vencimiento)->lt($hoy));
-                @endphp
-                <details class="fia__hoja fia-cliente {{ $debeVencido ? 'fia__hoja--vencida' : '' }}"
-                         data-nombre="{{ $cliente->nombre_completo }}" data-telefono="{{ $cliente->telefono }}">
-                    <summary>
-                        <span class="fia__iniciales" aria-hidden="true">{{ $iniciales($cliente->nombre_completo) }}</span>
-                        <span class="fia__quien">
-                            <strong>{{ $cliente->nombre_completo }}</strong>
-                            <small>{{ $creditos->count() }} {{ $creditos->count() === 1 ? 'fiado' : 'fiados' }}@if ($cliente->telefono) · {{ $cliente->telefono }}@endif</small>
-                        </span>
-                        <span class="fia__debe">
-                            @if ($debeVencido)<em>Vencido</em>@endif
-                            <strong>{{ $moneda($creditos->sum('saldo_pendiente')) }}</strong>
-                        </span>
-                        <span class="fia__flecha" aria-hidden="true"></span>
-                    </summary>
-
-                    <ul class="fia__renglones">
-                        @foreach ($creditos as $f)
-                            @php
-                                $vence = Carbon::parse($f->fecha_vencimiento);
-                                $vencido = $vence->lt($hoy);
-                                $pagado = (float) $f->monto_original - (float) $f->saldo_pendiente;
-                                $pct = $f->monto_original > 0 ? round($pagado / $f->monto_original * 100) : 0;
-                                $fechaVenta = $f->plazo_dias ? $vence->copy()->subDays($f->plazo_dias) : null;
-                            @endphp
-                            <li class="fia__renglon fia-credito" data-vencido="{{ $vencido ? '1' : '0' }}">
-                                <div class="fia__renglon-info">
-                                    <strong>{{ $moneda($f->saldo_pendiente) }}</strong>
-                                    <span>
-                                        @if ($fechaVenta)Fiado el {{ $fechaVenta->format('d/m') }} por {{ $moneda($f->monto_original) }}@else Fiado por {{ $moneda($f->monto_original) }}@endif
-                                    </span>
-                                    <span class="fia__plazo {{ $vencido ? 'fia--mal' : ($hoy->diffInDays($vence, false) <= 2 ? 'fia--ojo' : '') }}">
-                                        {{ $cuando($f->fecha_vencimiento) }} ({{ $vence->format('d/m/Y') }})
-                                    </span>
-                                    @if ($pagado > 0)
-                                        <span class="fia__barra" title="Ya pagó {{ $pct }} %"><i style="width: {{ $pct }}%"></i></span>
-                                        <small>Ya abonó {{ $moneda($pagado) }}</small>
-                                    @endif
-                                </div>
-                                <button type="button" class="fia__btn fia-abonar"
-                                        data-url="{{ route('fiados.abonos.store', ['credito' => $f->id_credito], false) }}"
-                                        data-cliente="{{ $cliente->nombre_completo }}"
-                                        data-saldo="{{ $f->saldo_pendiente }}">
-                                    Abonar
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
-                </details>
-            @empty
-                <div class="fia__vacio">
-                    <span aria-hidden="true">🎉</span>
-                    <h2>Nadie te debe</h2>
-                    <p>Cuando vendas fiado, aquí aparece cada cliente con lo que debe.</p>
+        @if ($porCliente->isEmpty())
+            <div class="fia__vacio">
+                <h2>Nadie te debe</h2>
+                <p>Cuando vendas fiado, aquí aparece cada cliente con lo que debe.</p>
+            </div>
+        @else
+        {{-- ============ Lista de clientes | hoja del cuaderno ============ --}}
+        <div class="fia__trabajo">
+            <section class="fia__lista" aria-label="Clientes que deben">
+                <label class="fia__buscar">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <input type="search" id="buscarCliente" placeholder="Buscar por nombre o teléfono" autocomplete="off" aria-label="Buscar cliente">
+                </label>
+                <div class="fia__segmento" role="group" aria-label="Mostrar">
+                    <button type="button" class="fia-filtro" data-filtro="todos" aria-pressed="true">Todos</button>
+                    <button type="button" class="fia-filtro" data-filtro="vencidos" aria-pressed="false">Solo vencidos</button>
                 </div>
-            @endforelse
 
-            <div class="fia__vacio" id="sinResultados" hidden>
-                <span aria-hidden="true">🔎</span>
-                <h2>No encontramos a nadie</h2>
-                <p>Prueba con otro nombre o número de teléfono.</p>
-            </div>
-        </section>
+                <ul class="fia__clientes" id="listaClientes">
+                    @foreach ($porCliente as $idCliente => $creditos)
+                        @php
+                            $c = $creditos->first();
+                            $venc = $creditos->filter($esVencido);
+                        @endphp
+                        <li>
+                            <button type="button" class="fia__cliente" data-cliente="{{ $idCliente }}"
+                                    data-nombre="{{ $c->nombre_completo }}" data-telefono="{{ $c->telefono }}"
+                                    data-vencido="{{ $venc->count() ? '1' : '0' }}" aria-pressed="false">
+                                <span class="fia__iniciales {{ $venc->count() ? 'fia__iniciales--vencido' : '' }}" aria-hidden="true">{{ $iniciales($c->nombre_completo) }}</span>
+                                <span class="fia__cliente-info">
+                                    <strong>{{ $c->nombre_completo }}</strong>
+                                    <small>{{ $plural($creditos->count(), 'fiado', 'fiados') }}@if ($venc->count()) · <em>{{ $venc->count() }} vencido{{ $venc->count() > 1 ? 's' : '' }}</em>@endif</small>
+                                </span>
+                                <strong class="fia__cliente-debe">{{ $moneda($creditos->sum('saldo_pendiente')) }}</strong>
+                            </button>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="fia__nada" id="sinResultados" hidden>No encontramos a nadie con ese nombre o teléfono.</p>
+            </section>
 
-        {{-- ============ Historial de abonos ============ --}}
+            <section class="fia__detalle" id="detalle" aria-live="polite">
+                <button type="button" class="fia__volver-lista" id="volverLista">← Ver todos los clientes</button>
+                @foreach ($porCliente as $idCliente => $creditos)
+                    @php $c = $creditos->first(); @endphp
+                    <article class="fia__hoja" data-hoja="{{ $idCliente }}" hidden>
+                        <header class="fia__hoja-cab">
+                            <div>
+                                <h2>{{ $c->nombre_completo }}</h2>
+                                @if ($c->telefono)
+                                    <a class="fia__tel" href="tel:{{ $c->telefono }}">Llamar al {{ $c->telefono }}</a>
+                                @endif
+                            </div>
+                            <div class="fia__hoja-total">
+                                <span>Debe en total</span>
+                                <strong>{{ $moneda($creditos->sum('saldo_pendiente')) }}</strong>
+                            </div>
+                        </header>
+
+                        <ul class="fia__renglones">
+                            @foreach ($creditos as $f)
+                                @php
+                                    $vence = Carbon::parse($f->fecha_vencimiento);
+                                    $vencido = $vence->lt($hoy);
+                                    $pagado = (float) $f->monto_original - (float) $f->saldo_pendiente;
+                                    $pct = $f->monto_original > 0 ? round($pagado / $f->monto_original * 100) : 0;
+                                    $fechaVenta = $f->plazo_dias ? $vence->copy()->subDays($f->plazo_dias) : null;
+                                    $dias = (int) round($hoy->diffInDays($vence, false));
+                                @endphp
+                                <li class="fia__renglon fia-credito" data-vencido="{{ $vencido ? '1' : '0' }}">
+                                    <div class="fia__renglon-fecha">
+                                        <strong>{{ $fechaVenta ? $fechaVenta->format('d/m') : '—' }}</strong>
+                                        <small>Venta N.º {{ $f->id_venta }}</small>
+                                    </div>
+                                    <div class="fia__renglon-info">
+                                        <span>Fió {{ $moneda($f->monto_original) }}@if ($pagado > 0) · ya abonó {{ $moneda($pagado) }}@endif</span>
+                                        @if ($pagado > 0)
+                                            <span class="fia__barra" title="Ya pagó {{ $pct }} %"><i style="width: {{ $pct }}%"></i></span>
+                                        @endif
+                                        <span class="fia__plazo {{ $vencido ? 'fia--mal' : ($dias <= 2 ? 'fia--ojo' : '') }}">
+                                            {{ $cuando($f->fecha_vencimiento) }} · {{ $vence->format('d/m/Y') }}
+                                        </span>
+                                    </div>
+                                    <div class="fia__renglon-saldo">
+                                        <small>Debe</small>
+                                        <strong>{{ $moneda($f->saldo_pendiente) }}</strong>
+                                    </div>
+                                    <button type="button" class="fia__btn fia-abonar"
+                                            data-url="{{ route('fiados.abonos.store', ['credito' => $f->id_credito], false) }}"
+                                            data-cliente="{{ $c->nombre_completo }}"
+                                            data-saldo="{{ $f->saldo_pendiente }}">
+                                        Abonar
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </article>
+                @endforeach
+            </section>
+        </div>
+        @endif
+
+        {{-- ============ Abonos recibidos ============ --}}
         <section class="fia__historial" id="historialAbonos">
             <div class="fia__historial-cab">
                 <h2>Abonos recibidos</h2>
@@ -167,23 +194,22 @@
                 </form>
             </div>
 
-            <ul class="fia__abonos">
+            <div class="fia__abonos" role="list">
                 @forelse ($historial as $abono)
-                    <li class="{{ $abono->corregido ? 'fia__abono--corregido' : '' }}">
-                        <span class="fia__abono-medio" aria-hidden="true">{{ $abono->medio_pago === 'Efectivo' ? '💵' : '📱' }}</span>
-                        <span class="fia__abono-info">
-                            <strong>{{ $abono->cliente }}</strong>
-                            <small>{{ Carbon::parse($abono->fecha_abono)->format('d/m/Y g:i a') }} · {{ $abono->medio_pago }} · recibió {{ $abono->responsable }}</small>
-                        </span>
+                    <div class="fia__abono {{ $abono->corregido ? 'fia__abono--corregido' : '' }}" role="listitem">
+                        <span class="fia__abono-fecha">{{ Carbon::parse($abono->fecha_abono)->format('d/m/Y') }}<small>{{ Carbon::parse($abono->fecha_abono)->format('g:i a') }}</small></span>
+                        <strong class="fia__abono-cliente">{{ $abono->cliente }}</strong>
+                        <span class="fia__abono-medio">{{ $abono->medio_pago }}</span>
+                        <span class="fia__abono-quien">Recibió {{ $abono->responsable }}</span>
                         <span class="fia__abono-monto">
                             <strong>{{ $moneda($abono->monto_recibido) }}</strong>
                             @if ($abono->corregido)<small>Corregido</small>@endif
                         </span>
-                    </li>
+                    </div>
                 @empty
-                    <li class="fia__abonos-vacio">{{ $busquedaHistorial !== '' ? 'Ese cliente no tiene abonos.' : 'Todavía no hay abonos registrados.' }}</li>
+                    <p class="fia__nada">{{ $busquedaHistorial !== '' ? 'Ese cliente no tiene abonos.' : 'Todavía no hay abonos registrados.' }}</p>
                 @endforelse
-            </ul>
+            </div>
 
             @if ($historial->previousPageUrl() || $historial->nextPageUrl())
                 <nav class="fia__paginas" aria-label="Páginas del historial">
@@ -208,7 +234,7 @@
 
                 @if (!$cajaAbierta)
                     <div class="fia__sin-caja">
-                        <strong>🔒 Primero abre tu caja</strong>
+                        <strong>Primero abre tu caja</strong>
                         <p>El abono entra a tu caja, así que debe estar abierta. <a href="{{ url('/dashboard') }}">Ir a abrirla</a></p>
                     </div>
                 @endif
@@ -223,7 +249,7 @@
                 <span class="fia__etiqueta">¿Cómo paga?</span>
                 <input type="hidden" id="medioAbono" value="Efectivo">
                 <div class="fia__medios" role="group" aria-label="Medio de pago">
-                    <button type="button" data-medio="Efectivo" aria-pressed="true">💵 Efectivo</button>
+                    <button type="button" data-medio="Efectivo" aria-pressed="true">Efectivo</button>
                     <button type="button" data-medio="Nequi" aria-pressed="false">Nequi</button>
                     <button type="button" data-medio="Daviplata" aria-pressed="false">Daviplata</button>
                     <button type="button" data-medio="Bre-B" aria-pressed="false">Bre-B</button>

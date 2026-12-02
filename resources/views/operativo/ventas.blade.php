@@ -26,14 +26,19 @@
         @if (!$cajaAbierta)
             {{-- Sin caja abierta no se puede vender: se avisa antes de empezar --}}
             <section class="vta__aviso">
-                <span class="vta__aviso-icono" aria-hidden="true">🔒</span>
                 <h2>Primero abre tu caja</h2>
                 <p>Cada persona vende con su propia caja. Ábrela en el inicio y vuelve aquí.</p>
                 <a class="vta__btn" href="{{ url('/dashboard') }}">Ir a abrir mi caja</a>
             </section>
         @else
 
-        <div class="vta__mesa">
+        {{-- Vender o consultar lo vendido --}}
+        <div class="vta__vistas" role="tablist" aria-label="Ventas">
+            <button type="button" role="tab" id="tabVender" aria-selected="true" aria-controls="vistaVender">Vender</button>
+            <button type="button" role="tab" id="tabHistorial" aria-selected="false" aria-controls="vistaHistorial">Ventas realizadas</button>
+        </div>
+
+        <div class="vta__mesa" id="vistaVender" role="tabpanel" aria-labelledby="tabVender">
 
             {{-- ============ 1. ELEGIR LO QUE SE VENDE ============ --}}
             <section class="vta__panel" id="panelElegir" aria-labelledby="tituloElegir">
@@ -86,19 +91,19 @@
                 <h2 id="tituloCobro">¿Cómo paga el cliente?</h2>
 
                 <div class="vta__formas" role="group" aria-label="Forma de pago">
-                    <button type="button" data-forma="efectivo"><span aria-hidden="true">💵</span>Efectivo</button>
-                    <button type="button" data-forma="digital"><span aria-hidden="true">📱</span>Transferencia</button>
-                    <button type="button" data-forma="fiado"><span aria-hidden="true">📒</span>Fiado</button>
-                    <button type="button" data-forma="dividir"><span aria-hidden="true">✂️</span>Una parte y otra</button>
+                    <button type="button" data-forma="efectivo"><strong>Efectivo</strong><small>Paga en billetes</small></button>
+                    <button type="button" data-forma="digital"><strong>Transferencia</strong><small>Nequi, Daviplata o Bre-B</small></button>
+                    <button type="button" data-forma="fiado"><strong>Fiado</strong><small>Paga después</small></button>
+                    <button type="button" data-forma="dividir"><strong>Por partes</strong><small>Una parte de cada forma</small></button>
                 </div>
 
                 {{-- Dividir: una parte en cada forma de pago --}}
                 <div class="vta__bloque" id="bloqueDividir" hidden>
                     <p class="vta__ayuda">Escribe cuánto paga de cada forma. Debe sumar <strong id="totalDividir"></strong>.</p>
                     <div class="vta__partes">
-                        <label><span>💵 Efectivo</span><div class="vta__dinero"><span>$</span><input type="text" id="efectivo" inputmode="decimal" autocomplete="off"></div></label>
-                        <label><span>📱 Transferencia</span><div class="vta__dinero"><span>$</span><input type="text" id="digital" inputmode="decimal" autocomplete="off"></div></label>
-                        <label><span>📒 Fiado</span><div class="vta__dinero"><span>$</span><input type="text" id="credito" inputmode="decimal" autocomplete="off"></div></label>
+                        <label><span>Efectivo</span><div class="vta__dinero"><span>$</span><input type="text" id="efectivo" inputmode="decimal" autocomplete="off"></div></label>
+                        <label><span>Transferencia</span><div class="vta__dinero"><span>$</span><input type="text" id="digital" inputmode="decimal" autocomplete="off"></div></label>
+                        <label><span>Fiado</span><div class="vta__dinero"><span>$</span><input type="text" id="credito" inputmode="decimal" autocomplete="off"></div></label>
                     </div>
                     <p class="vta__falta" id="faltaDividir"></p>
                 </div>
@@ -152,7 +157,7 @@
             {{-- ============ LA CUENTA (recibo) ============ --}}
             <aside class="vta__cuenta" id="cuenta" aria-label="La cuenta">
                 <button type="button" class="vta__cuenta-barra" id="abrirCuenta" aria-expanded="false" aria-controls="cuenta">
-                    <span>🧾 <span id="contadorBarra">Cuenta vacía</span></span>
+                    <span id="contadorBarra">Cuenta vacía</span>
                     <strong id="totalBarra">$0</strong>
                 </button>
                 <div class="vta__recibo">
@@ -170,6 +175,44 @@
                 </div>
             </aside>
         </div>
+
+        {{-- ============ VENTAS REALIZADAS ============ --}}
+        <section class="vta__historial" id="vistaHistorial" role="tabpanel" aria-labelledby="tabHistorial" hidden>
+            <div class="vta__historial-cab">
+                <div>
+                    <h2>Ventas realizadas</h2>
+                    <p class="vta__ayuda" id="alcanceHistorial"></p>
+                </div>
+                <label class="vta__fecha">
+                    <span>Día</span>
+                    <input type="date" id="fechaHistorial" max="{{ now()->toDateString() }}" value="{{ now()->toDateString() }}">
+                </label>
+            </div>
+            <div class="vta__cifras" id="cifrasHistorial"></div>
+            <div class="vta__tabla" id="listaHistorial" role="list"></div>
+            <p class="vta__nada" id="historialVacio" hidden>No hay ventas este día.</p>
+        </section>
+
+        {{-- Anular una venta --}}
+        <dialog class="vta-anular" id="modalAnular" aria-labelledby="anularTitulo">
+            <form method="dialog" id="formAnular">
+                <div class="vta-anular__cab">
+                    <h2 id="anularTitulo">Anular venta</h2>
+                    <button type="button" class="vta-anular__cerrar" id="cerrarAnular" aria-label="Cerrar">✕</button>
+                </div>
+                <div class="vta-anular__resumen" id="anularResumen"></div>
+                <p class="vta-anular__fiado" id="anularFiado" hidden></p>
+                <p class="vta__ayuda">La venta no se borra: queda como anulada y la mercancía vuelve al inventario.</p>
+                <label class="vta__etiqueta" for="motivoAnular">¿Por qué se anula?</label>
+                <textarea id="motivoAnular" rows="2" maxlength="255" placeholder="Ejemplo: el cliente se arrepintió antes de llevarse la papa"></textarea>
+                <label class="vta-anular__check">
+                    <input type="checkbox" id="noEntregada">
+                    <span>El cliente <strong>no</strong> se llevó la mercancía</span>
+                </label>
+                <p class="vta__error" id="anularError" hidden></p>
+                <button type="submit" class="vta__btn vta__btn--grande vta__btn--peligro" id="confirmarAnular" disabled>Anular venta</button>
+            </form>
+        </dialog>
 
         {{-- Venta registrada --}}
         <div class="vta-exito" id="exito" hidden role="dialog" aria-modal="true" aria-labelledby="exitoTitulo">
@@ -194,6 +237,7 @@
         <script>
             window.catalogoVentas = @json($catalogo);
             window.clientesVentas = @json($clientes);
+            window.esDuenoVentas = @json(auth()->user()->rol === 'Dueno');
         </script>
         <script src="{{ asset('js/ventas.js') }}?v={{ filemtime(public_path('js/ventas.js')) }}"></script>
     @else

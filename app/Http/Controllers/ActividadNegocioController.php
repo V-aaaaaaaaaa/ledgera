@@ -281,7 +281,7 @@ class ActividadNegocioController extends Controller
                     COALESCE(au.id_usuario, IF(au.entidad = 'usuarios', au.id_entidad, NULL)) AS id_usuario,
                     COALESCE(au.motivo, '') AS detalle, NULL AS monto, NULL AS medio,
                     IF(au.accion IN ('CUENTA_BLOQUEADA', 'LOGIN_FALLIDO', 'LOGIN_RECHAZADO', 'UMBRAL_CAMBIADO',
-                                     'ENCARGADO_ACTIVADO', 'CAJA_MONTO_CORREGIDO'), 1, 0) AS alerta,
+                                     'ENCARGADO_ACTIVADO', 'CAJA_MONTO_CORREGIDO', 'VENTA_ANULADA'), 1, 0) AS alerta,
                     au.accion AS codigo");
         }
 

@@ -15,43 +15,58 @@
         setTimeout(() => { $('notificacionAbono').hidden = true; }, 5000);
     }
 
-    // ---------- Buscar y filtrar el cuaderno ----------
+    // ---------- Lista de clientes y hoja del cliente elegido ----------
     const buscador = $('buscarCliente');
-    const hojas = document.querySelectorAll('.fia-cliente');
+    const filas = Array.from(document.querySelectorAll('.fia__cliente'));
+    const hojas = document.querySelectorAll('.fia__hoja');
+    const normal = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     let filtro = 'todos';
-    const normal = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    let elegido = null;
+    const enCelular = () => window.matchMedia('(max-width: 900px)').matches;
+
+    function elegir(id, desdeToque = false) {
+        elegido = id;
+        filas.forEach(f => f.setAttribute('aria-pressed', String(f.dataset.cliente === id)));
+        hojas.forEach(h => {
+            h.hidden = h.dataset.hoja !== id;
+            h.querySelectorAll('.fia-credito').forEach(r => { r.hidden = filtro === 'vencidos' && r.dataset.vencido !== '1'; });
+        });
+        document.querySelector('.fia__trabajo')?.classList.toggle('fia__trabajo--detalle', desdeToque && enCelular());
+        if (desdeToque && enCelular()) $('detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     function filtrar() {
+        if (!buscador) return;
         const q = normal(buscador.value);
         const qNum = q.replace(/\D/g, '');
-        let visibles = 0;
-        hojas.forEach(hoja => {
-            const coincide = normal(hoja.dataset.nombre).includes(q) || (qNum && normal(hoja.dataset.telefono).replace(/\D/g, '').includes(qNum));
-            let renglones = 0;
-            hoja.querySelectorAll('.fia-credito').forEach(r => {
-                const ok = filtro === 'todos' || r.dataset.vencido === '1';
-                r.hidden = !ok;
-                if (ok) renglones++;
-            });
-            const mostrar = (!q || coincide) && renglones > 0;
-            hoja.hidden = !mostrar;
-            if (mostrar) {
-                visibles++;
-                if (q || filtro === 'vencidos') hoja.open = true;
-            }
+        const visibles = filas.filter(f => {
+            const coincide = !q || normal(f.dataset.nombre).includes(q) || (qNum && f.dataset.telefono.replace(/\D/g, '').includes(qNum));
+            const ok = coincide && (filtro === 'todos' || f.dataset.vencido === '1');
+            f.parentElement.hidden = !ok;
+            return ok;
         });
-        $('sinResultados').hidden = visibles > 0 || hojas.length === 0;
+        $('sinResultados').hidden = visibles.length > 0;
+        if (!visibles.length) { hojas.forEach(h => { h.hidden = true; }); return; }
+        // Si el elegido quedó oculto, se pasa al primero de la lista
+        elegir(visibles.some(f => f.dataset.cliente === elegido) ? elegido : visibles[0].dataset.cliente);
     }
     function ponerFiltro(nuevo) {
         filtro = nuevo;
         document.querySelectorAll('.fia-filtro').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filtro === nuevo)));
         filtrar();
     }
-    buscador.addEventListener('input', filtrar);
+
+    filas.forEach(f => f.addEventListener('click', () => elegir(f.dataset.cliente, true)));
+    buscador?.addEventListener('input', filtrar);
     document.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
         ponerFiltro(b.dataset.filtro);
-        if (b.classList.contains('fia__vencido')) document.querySelector('.fia__herramientas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (b.classList.contains('fia__cifra')) document.querySelector('.fia__trabajo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
+    $('volverLista')?.addEventListener('click', () => {
+        document.querySelector('.fia__trabajo').classList.remove('fia__trabajo--detalle');
+        document.querySelector('.fia__lista').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    if (filas.length) elegir(filas[0].dataset.cliente);
 
     // ---------- Abonar ----------
     const modal = $('modalAbono');
@@ -193,5 +208,4 @@
     // ---------- Encabezado ----------
     $('btnBack').addEventListener('click', () => { window.location.href = window.LEDGERA.base + '/dashboard'; });
     if (window.LEDGERA.usuario) $('headerUserName').textContent = window.LEDGERA.usuario.nombre;
-    hojas[0] && (hojas[0].open = true);
 })();

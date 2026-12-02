@@ -1,7 +1,7 @@
 // =====================================================
 // LEDGERA · Ventas
 // Lógica de Jonathan (centavos, validaciones, pagos mixtos, cambio, resultado incierto)
-// con la interfaz del proyecto: productos con dibujo, cantidad con + y −, la cuenta como
+// con la interfaz del proyecto: productos en botones grandes, cantidad con + y −, la cuenta como
 // recibo y un cobro por forma de pago.
 // Habla con VentaController: POST /ventas (mismo contrato de siempre).
 // =====================================================
@@ -42,17 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const total = () => carrito.reduce((s, i) => s + i.subtotal, 0);
     const texto = s => String(s ?? '');
 
-    // ---------- Dibujo de cada producto (ayuda a reconocerlo sin leer) ----------
-    const DIBUJOS = [
-        ['papa', '🥔'], ['tomate', '🍅'], ['cebolla', '🧅'], ['aguacate', '🥑'], ['platano', '🍌'], ['banano', '🍌'],
-        ['mango', '🥭'], ['zanahoria', '🥕'], ['limon', '🍋'], ['naranja', '🍊'], ['mandarina', '🍊'], ['pepino', '🥒'],
-        ['ajo', '🧄'], ['maiz', '🌽'], ['mazorca', '🌽'], ['pimenton', '🫑'], ['aji', '🌶️'], ['lechuga', '🥬'],
-        ['repollo', '🥬'], ['brocoli', '🥦'], ['fresa', '🍓'], ['uva', '🍇'], ['pina', '🍍'], ['manzana', '🍎'],
-        ['pera', '🍐'], ['sandia', '🍉'], ['melon', '🍈'], ['coco', '🥥'], ['kiwi', '🥝'], ['cereza', '🍒'],
-        ['durazno', '🍑'], ['berenjena', '🍆'], ['champinon', '🍄'], ['huevo', '🥚'], ['yuca', '🍠'], ['arracacha', '🍠'],
-    ];
     const normal = s => texto(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const dibujo = nombre => (DIBUJOS.find(([p]) => normal(nombre).includes(p)) || [, '🧺'])[1];
 
     // ---------- Catálogo agrupado: producto → tipo → presentación ----------
     const productos = [];
@@ -76,8 +66,9 @@ document.addEventListener('DOMContentLoaded', () => {
             b.className = 'vta__producto';
             b.setAttribute('aria-pressed', String(sel.producto === p));
             const stock = p.tipos.flatMap(t => t.items).reduce((s, it) => s + Math.max(0, disponible(it)), 0);
-            b.innerHTML = `<span class="vta__dibujo" aria-hidden="true">${dibujo(p.nombre)}</span>
-                <span class="vta__nombre"></span>${stock === 0 ? '<small class="vta__agotado">Agotado</small>' : ''}`;
+            const tipos = p.tipos.length;
+            b.innerHTML = `<span class="vta__nombre"></span>
+                <small>${tipos} ${tipos === 1 ? 'tipo' : 'tipos'}</small>${stock === 0 ? '<small class="vta__agotado">Agotado</small>' : ''}`;
             b.querySelector('.vta__nombre').textContent = p.nombre;
             b.addEventListener('click', () => elegirProducto(p));
             return b;
@@ -207,8 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
         $('carrito').replaceChildren(...carrito.map((item, i) => {
             const li = document.createElement('li');
             if (item.nueva) { li.className = 'vta__linea--nueva'; item.nueva = false; }
-            li.innerHTML = `<span class="vta__linea-dibujo" aria-hidden="true">${dibujo(item.producto)}</span>
-                <span class="vta__linea-texto"><strong></strong><small></small></span>
+            li.innerHTML = `<span class="vta__linea-texto"><strong></strong><small></small></span>
                 <span class="vta__linea-valor"></span>
                 <button type="button" class="vta__quitar" aria-label="Quitar ${texto(item.producto)}">✕</button>`;
             li.querySelector('strong').textContent = `${item.producto} ${item.tipo}`;
@@ -446,6 +436,137 @@ document.addEventListener('DOMContentLoaded', () => {
     // Recarga para traer las existencias actualizadas
     $('nuevaVenta').addEventListener('click', () => window.location.reload());
 
+    // ---------- Vender / Ventas realizadas ----------
+    function verVista(vista) {
+        const historial = vista === 'historial';
+        $('tabVender').setAttribute('aria-selected', String(!historial));
+        $('tabHistorial').setAttribute('aria-selected', String(historial));
+        $('vistaVender').hidden = historial;
+        $('vistaHistorial').hidden = !historial;
+        raiz.classList.toggle('vta--historial', historial);
+        if (historial) cargarHistorial();
+    }
+    $('tabVender').addEventListener('click', () => verVista('vender'));
+    $('tabHistorial').addEventListener('click', () => verVista('historial'));
+    $('fechaHistorial').addEventListener('change', cargarHistorial);
+
+    let ventasDia = [];
+    async function cargarHistorial() {
+        const lista = $('listaHistorial');
+        lista.innerHTML = '<p class="vta__nada">Cargando…</p>';
+        $('historialVacio').hidden = true;
+        let r;
+        try {
+            r = await api('/ventas/historial?fecha=' + encodeURIComponent($('fechaHistorial').value));
+        } catch (e) {
+            if (e.message === 'sin sesion') return;
+            r = { ok: false, mensaje: 'No hay conexión con el servidor. Revisa tu internet.' };
+        }
+        if (!r.ok) { lista.innerHTML = `<p class="vta__error">${texto(r.mensaje || 'No se pudieron cargar las ventas.')}</p>`; return; }
+        ventasDia = r.ventas;
+        $('alcanceHistorial').textContent = r.es_dueno ? 'Todas las ventas del puesto.' : 'Solo aparecen tus ventas.';
+        const validas = ventasDia.filter(v => v.estado !== 'Anulada');
+        const suma = k => validas.reduce((s, v) => s + v[k] * 100, 0);
+        $('cifrasHistorial').innerHTML = `
+            <div><span>Vendido</span><strong>${moneda(suma('total'))}</strong><small>${validas.length} ${validas.length === 1 ? 'venta' : 'ventas'}</small></div>
+            <div><span>En efectivo</span><strong>${moneda(suma('efectivo'))}</strong></div>
+            <div><span>Por transferencia</span><strong>${moneda(suma('digital'))}</strong></div>
+            <div><span>Fiado</span><strong>${moneda(suma('fiado'))}</strong></div>
+            ${ventasDia.length > validas.length ? `<div class="vta__cifra--anuladas"><span>Anuladas</span><strong>${ventasDia.length - validas.length}</strong></div>` : ''}`;
+        $('historialVacio').hidden = ventasDia.length > 0;
+        lista.replaceChildren(...ventasDia.map(filaVenta));
+    }
+
+    function formasPago(v) {
+        const f = [];
+        if (v.efectivo) f.push(['Efectivo', v.efectivo]);
+        if (v.digital) f.push([v.medio_digital || 'Transferencia', v.digital]);
+        if (v.fiado) f.push(['Fiado', v.fiado]);
+        return f;
+    }
+    function filaVenta(v) {
+        const fila = document.createElement('article');
+        fila.className = 'vta__venta' + (v.estado === 'Anulada' ? ' vta__venta--anulada' : '');
+        fila.setAttribute('role', 'listitem');
+        const productos = v.productos.map(p => `${p.cantidad} ${p.unidad.toLowerCase()} ${p.nombre}`).join(', ');
+        const pagos = formasPago(v).map(([n]) => `<span class="vta__pago vta__pago--${normal(n).replace(/[^a-z]/g, '')}">${texto(n)}</span>`).join('');
+        fila.innerHTML = `
+            <div class="vta__venta-hora"><strong></strong><small>N.º ${v.id}</small></div>
+            <div class="vta__venta-productos"><strong class="vta__venta-lista"></strong><small class="vta__venta-quien"></small></div>
+            <div class="vta__venta-pagos">${pagos}</div>
+            <div class="vta__venta-total"><strong>${moneda(v.total * 100)}</strong>${v.estado === 'Anulada' ? '<small>Anulada</small>' : ''}</div>
+            <div class="vta__venta-accion"></div>`;
+        fila.querySelector('.vta__venta-hora strong').textContent = v.hora;
+        fila.querySelector('.vta__venta-lista').textContent = productos;
+        const quien = [v.cliente ? 'Cliente: ' + v.cliente : '', window.esDuenoVentas ? 'Vendió ' + v.vendedor : '', v.canal === 'Domicilio' ? 'A domicilio' : ''].filter(Boolean).join(' · ');
+        fila.querySelector('.vta__venta-quien').textContent = quien;
+        const accion = fila.querySelector('.vta__venta-accion');
+        if (v.estado !== 'Anulada') {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'vta__btn vta__btn--sec';
+            b.textContent = 'Anular';
+            if (v.anulable) b.addEventListener('click', () => abrirAnular(v));
+            else { b.disabled = true; b.title = v.no_anulable; }
+            accion.append(b);
+            if (!v.anulable) {
+                const nota = document.createElement('small');
+                nota.className = 'vta__venta-nota';
+                nota.textContent = v.no_anulable;
+                accion.append(nota);
+            }
+        }
+        return fila;
+    }
+
+    // Anular: motivo obligatorio y confirmar que la mercancía no se entregó
+    let anulando = null;
+    function abrirAnular(v) {
+        anulando = v;
+        $('anularTitulo').textContent = `Anular venta N.º ${v.id}`;
+        $('anularResumen').innerHTML = `<strong>${moneda(v.total * 100)}</strong><span></span>`;
+        $('anularResumen').querySelector('span').textContent = `${v.hora} · ${v.productos.map(p => p.cantidad + ' ' + p.unidad.toLowerCase() + ' ' + p.nombre).join(', ')}`;
+        $('anularFiado').hidden = !v.fiado;
+        $('anularFiado').textContent = v.fiado ? `También se cancela el fiado de ${v.cliente} por ${moneda(v.fiado * 100)}.` : '';
+        $('motivoAnular').value = '';
+        $('noEntregada').checked = false;
+        $('anularError').hidden = true;
+        revisarAnular();
+        $('modalAnular').showModal();
+        $('motivoAnular').focus();
+    }
+    function revisarAnular() {
+        $('confirmarAnular').disabled = $('motivoAnular').value.trim().length < 5 || !$('noEntregada').checked;
+    }
+    $('motivoAnular').addEventListener('input', revisarAnular);
+    $('noEntregada').addEventListener('change', revisarAnular);
+    $('cerrarAnular').addEventListener('click', () => $('modalAnular').close());
+    $('formAnular').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!anulando || $('confirmarAnular').disabled) return;
+        const boton = $('confirmarAnular');
+        boton.disabled = true;
+        boton.textContent = 'Anulando…';
+        let r;
+        try {
+            r = await api(`/ventas/${anulando.id}/anular`, { method: 'POST', body: JSON.stringify({ motivo: $('motivoAnular').value.trim(), no_entregada: true }) });
+        } catch (err) {
+            if (err.message === 'sin sesion') return;
+            r = { ok: false, mensaje: 'No hay conexión. Revisa la lista antes de intentarlo otra vez.' };
+        }
+        boton.textContent = 'Anular venta';
+        if (!r.ok) {
+            const errores = Object.values(r.errors || {}).flat();
+            $('anularError').textContent = errores[0] || r.mensaje || r.message || 'No se pudo anular la venta.';
+            $('anularError').hidden = false;
+            revisarAnular();
+            return;
+        }
+        // Recarga para traer también las existencias devueltas al inventario
+        sessionStorage.setItem('ventaAnulada', r.mensaje);
+        window.location.href = window.LEDGERA.base + '/ventas?vista=historial';
+    });
+
     // ---------- Encabezado ----------
     $('btnBack').addEventListener('click', () => { window.location.href = window.LEDGERA.base + '/dashboard'; });
     if (window.LEDGERA.usuario) $('headerUserName').textContent = window.LEDGERA.usuario.nombre;
@@ -455,4 +576,15 @@ document.addEventListener('DOMContentLoaded', () => {
     $('buscar').addEventListener('input', pintarProductos);
     pintarProductos();
     pintarCuenta();
+    if (new URLSearchParams(location.search).get('vista') === 'historial') verVista('historial');
+    const anulada = sessionStorage.getItem('ventaAnulada');
+    if (anulada) {
+        sessionStorage.removeItem('ventaAnulada');
+        const aviso = document.createElement('p');
+        aviso.className = 'vta__aviso-ok';
+        aviso.setAttribute('role', 'status');
+        aviso.textContent = anulada;
+        $('vistaHistorial').prepend(aviso);
+        setTimeout(() => aviso.remove(), 7000);
+    }
 });

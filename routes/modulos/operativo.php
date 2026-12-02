@@ -321,6 +321,14 @@ Route::prefix('ventas')->name('ventas.')->group(function () {
 
     Route::post('/', [VentaController::class, 'store'])
         ->name('store');
+
+    // Ventas realizadas y anulación (RF-024)
+    Route::get('/historial', [VentaController::class, 'historial'])
+        ->name('historial');
+
+    Route::post('/{venta}/anular', [VentaController::class, 'anular'])
+        ->whereNumber('venta')
+        ->name('anular');
 });
 
 // =====================================================
