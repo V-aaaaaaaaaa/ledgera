@@ -1,236 +1,94 @@
 /* =====================================================
-   LEDGERA · Fiado (tema-fiado, coral)
-   Ocupa todo el ancho: lista de clientes a la izquierda y, a la derecha, la hoja del
-   cuaderno del cliente elegido (margen rojo y renglones). Abajo, los abonos recibidos.
-   Solo variables de tema.css; los estados (rojo, ámbar, verde) llevan color fijo.
+   LEDGERA · Fiado
+   Mismo estilo de Exportaciones (panel.css): encabezado, resumen, filtros
+   y una tarjeta por cliente. Los fiados del cliente se abren en un panel lateral.
+   Colores: solo variables del tema (tema.css); rojo y ámbar fijos para vencido y pronto.
    ===================================================== */
 
-.fia {
-    padding: 24px clamp(14px, 2.4vw, 32px) 56px;
-    color: #1F2937;
-    font-family: Inter, Arial, sans-serif;
-    font-size: 16px;
-}
-.fia [hidden] { display: none !important; }
-.fia button { font: inherit; cursor: pointer; }
-.fia button:focus-visible, .fia input:focus-visible, .fia a:focus-visible {
-    outline: 3px solid var(--acento);
-    outline-offset: 2px;
-}
-.fia h2 { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--acento-oscuro); }
-.fia__nada { margin: 16px 4px; color: var(--texto-suave); }
+.fia button { font-family: inherit; cursor: pointer; }
 
-.fia__aviso {
-    margin: 0 0 18px;
-    padding: 14px 18px;
-    border-radius: 14px;
-    background: #ECFDF5;
-    color: #065F46;
-    animation: fia-baja .3s ease-out;
-}
-@keyframes fia-baja { from { opacity: 0; transform: translateY(-8px); } }
+/* ---------- Aviso después de abonar ---------- */
+.fia__aviso { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: #ECFDF5; color: #047857; font-size: 15px; }
 
-/* ---------- Cuánto te deben ---------- */
-.fia__resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
-.fia__cifra {
-    display: grid;
-    align-content: start;
-    gap: 2px;
-    padding: 18px 22px;
-    border: 1px solid var(--borde);
-    border-radius: 18px;
-    background: #fff;
-    color: #1F2937;
-    text-align: left;
-}
-.fia__cifra span { font-size: 15px; font-weight: 600; color: var(--texto-suave); }
-.fia__cifra strong { font-size: clamp(1.7rem, 2.6vw, 2.3rem); font-weight: 800; letter-spacing: -0.6px; font-variant-numeric: tabular-nums; color: var(--acento-oscuro); }
-.fia__cifra small { font-size: 14px; color: var(--texto-suave); }
-.fia__cifra--total { background: var(--acento-oscuro); border-color: var(--acento-oscuro); }
-.fia__cifra--total span, .fia__cifra--total small { color: #fff; opacity: .85; }
-.fia__cifra--total strong { color: #fff; }
-.fia__cifra--vencido { border: 2px solid #FCA5A5; background: #FEF2F2; }
-.fia__cifra--vencido:hover { border-color: #DC2626; }
-.fia__cifra--vencido span, .fia__cifra--vencido strong { color: #991B1B; }
-.fia__cifra--vencido small { color: #991B1B; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.fia__cifra--ok strong { color: #047857; }
+/* ---------- Resumen (tarjetas que filtran) ---------- */
+.fia .kpi.activo { border-color: var(--c, var(--acento)); }
+.kpi--mal { --c: #DC2626; --cf: #FEF2F2; }
+.kpi--mal .kpi__valor { color: #B91C1C; }
 
-/* ---------- Lista | hoja ---------- */
-.fia__trabajo {
-    display: grid;
-    grid-template-columns: clamp(300px, 30%, 420px) minmax(0, 1fr);
-    gap: 18px;
-    align-items: start;
-    scroll-margin-top: 12px;
-}
-.fia__lista {
-    position: sticky;
-    top: 12px;
-    display: grid;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid var(--borde);
-    border-radius: 18px;
-    background: #fff;
-}
-.fia__buscar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 50px;
-    padding: 0 16px;
-    border: 1px solid var(--borde);
-    border-radius: 999px;
-    background: var(--suave);
-    color: var(--texto-suave);
-}
-.fia__buscar input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; color: #1F2937; }
-.fia__buscar input:focus { outline: none; }
-.fia__buscar:focus-within { outline: 3px solid var(--acento); outline-offset: 1px; }
-.fia__segmento { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: var(--suave); border: 1px solid var(--borde); }
-.fia__segmento button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--acento-oscuro); font-weight: 600; }
-.fia__segmento button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+/* ---------- Filtros ---------- */
+.pnl__atajos button span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--claro); color: var(--acento-oscuro); font-size: 12px; font-weight: 700; }
+.pnl__atajos button.activo span { background: rgba(255, 255, 255, .25); color: #fff; }
+.fia__buscar { margin-left: auto; min-width: min(320px, 100%); }
 
-.fia__clientes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: calc(100vh - 260px); overflow-y: auto; }
-.fia__cliente {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 66px;
-    padding: 10px 12px;
-    border: 2px solid transparent;
-    border-radius: 14px;
-    background: transparent;
-    text-align: left;
-    color: #1F2937;
+/* ---------- Tarjeta de cliente ---------- */
+.fia__card {
+    position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px; overflow: hidden;
+    border: 1px solid var(--borde); border-radius: 18px; background: #fff;
+    box-shadow: 0 2px 10px rgba(16, 24, 40, .04); transition: transform .15s, box-shadow .15s;
 }
-.fia__cliente:hover { background: var(--suave); }
-.fia__cliente[aria-pressed="true"] { border-color: var(--acento); background: var(--suave); }
-.fia__iniciales {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: var(--claro);
-    color: var(--acento-oscuro);
-    font-weight: 800;
-    font-size: 15px;
-}
-.fia__iniciales--vencido { background: #FEE2E2; color: #991B1B; }
-.fia__cliente-info { min-width: 0; }
-.fia__cliente-info strong { display: block; font-size: 16px; line-height: 1.25; }
-.fia__cliente-info small { font-size: 14px; color: var(--texto-suave); }
-.fia__cliente-info em { font-style: normal; font-weight: 700; color: #B91C1C; }
-.fia__cliente-debe { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--acento-oscuro); white-space: nowrap; }
+.fia__card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16, 24, 40, .09); }
+.fia__card--vencido { border-color: #FECACA; }
+.fia__card--vencido::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: #DC2626; }
+.fia__card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.fia__ini { font-weight: 800; font-size: 17px; letter-spacing: .5px; }
+.fia__card--vencido .fia__ini { background: #FEF2F2; color: #B91C1C; }
+.fia__card h2 { margin: 6px 0 0; font-size: 1.15rem; color: var(--acento-oscuro); line-height: 1.3; }
+.fia__card p { margin: 0; color: var(--texto-suave); font-size: 14px; line-height: 1.5; }
+.fia__debe { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; }
+.fia__debe small { color: var(--texto-suave); font-size: 14px; font-weight: 600; }
+.fia__debe strong { font-size: 1.6rem; font-weight: 800; color: #111827; letter-spacing: -.3px; font-variant-numeric: tabular-nums; }
+.fia__card--vencido .fia__debe strong { color: #B91C1C; }
+.fia__pagado { color: var(--texto-suave); font-size: 12px; }
+.fia__ver { width: 100%; border: 0; background: var(--acento); }
+.fia__ver:hover { background: var(--acento-oscuro); }
 
-/* ---------- La hoja del cuaderno ---------- */
-.fia__detalle { min-width: 0; scroll-margin-top: 72px; }
-.fia__volver-lista { display: none; }
-.fia__hoja {
-    position: relative;
-    border: 1px solid var(--borde);
-    border-radius: 18px;
-    background: #fff;
-    overflow: hidden;
-}
-/* margen rojo del cuaderno */
-.fia__hoja::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 96px;
-    width: 2px;
-    background: #F4A9A0;
-    pointer-events: none;
-}
-.fia__hoja-cab {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 14px;
-    padding: 22px 24px 18px 116px;
-    border-bottom: 2px solid #D6E2F0;
-}
-.fia__hoja-cab h2 { font-size: clamp(1.3rem, 2vw, 1.6rem); }
-.fia__tel { display: inline-flex; align-items: center; min-height: 40px; color: var(--acento); font-weight: 700; text-decoration: none; }
-.fia__tel:hover { text-decoration: underline; }
-.fia__hoja-total { display: grid; justify-items: end; }
-.fia__hoja-total span { font-size: 14px; font-weight: 600; color: var(--texto-suave); }
-.fia__hoja-total strong { font-size: clamp(1.6rem, 2.4vw, 2.1rem); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--acento-oscuro); }
+/* Estado del cliente */
+.fia__chip { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.fia__chip--vencido { background: #FEF2F2; color: #B91C1C; }
+.fia__chip--pronto { background: #FEF3C7; color: #92400E; }
+.fia__chip--aldia { background: #ECFDF5; color: #047857; }
 
-.fia__renglones { list-style: none; margin: 0; padding: 0; }
-.fia__renglon {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 20px;
-    padding: 16px 24px 16px 0;
-    border-bottom: 1px solid #D6E2F0;
-}
-.fia__renglon:last-child { border-bottom: 0; }
-.fia__renglon-fecha { display: grid; justify-items: center; text-align: center; }
-.fia__renglon-fecha strong { font-size: 18px; font-variant-numeric: tabular-nums; color: var(--acento-oscuro); }
-.fia__renglon-fecha small { font-size: 12px; color: var(--texto-suave); }
-.fia__renglon-info { display: grid; gap: 4px; min-width: 0; padding-left: 4px; }
-.fia__renglon-info > span:first-child { font-size: 15px; color: var(--texto-suave); }
-.fia__plazo { font-size: 15px; font-weight: 700; color: var(--acento-oscuro); }
-.fia--mal { color: #B91C1C !important; }
-.fia--ojo { color: #B45309 !important; }
-.fia__barra { display: block; width: min(260px, 100%); height: 6px; border-radius: 99px; background: var(--claro); overflow: hidden; }
+.fia__barra { display: block; height: 6px; border-radius: 99px; background: var(--claro); overflow: hidden; }
 .fia__barra i { display: block; height: 100%; background: var(--acento); border-radius: 99px; }
-.fia__renglon-saldo { display: grid; justify-items: end; }
-.fia__renglon-saldo small { font-size: 13px; color: var(--texto-suave); }
-.fia__renglon-saldo strong { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.fia__nada { margin: 0; padding: 18px; color: var(--texto-suave); text-align: center; }
+.fia__vacio { display: grid; justify-items: center; gap: 8px; padding: 40px 20px; border: 1px dashed var(--borde); border-radius: 18px; background: #fff; text-align: center; }
+.fia__vacio h2 { margin: 0; color: var(--acento-oscuro); }
+.fia__vacio p { margin: 0 0 8px; color: var(--texto-suave); }
 
 /* ---------- Botones ---------- */
 .fia__btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 48px;
-    padding: 0 24px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--acento);
-    color: #fff;
-    font-size: 16px;
-    font-weight: 700;
-    white-space: nowrap;
-    transition: background-color .15s;
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px;
+    border: 0; border-radius: 12px; background: var(--acento); color: #fff;
+    font: 700 16px Inter, Arial, sans-serif; white-space: nowrap; transition: background-color .15s;
 }
 .fia__btn:hover:not(:disabled) { background: var(--acento-oscuro); }
 .fia__btn:disabled { background: var(--borde); cursor: not-allowed; }
-.fia__btn--sec { background: #fff; color: var(--acento-oscuro); border: 1px solid var(--borde); }
-.fia__btn--sec:hover:not(:disabled) { background: var(--suave); }
 .fia__btn--grande { width: 100%; min-height: 58px; font-size: 18px; }
-
-.fia__vacio { padding: 36px 20px; text-align: center; border: 1px dashed var(--borde); border-radius: 18px; background: #fff; }
-.fia__vacio h2 { margin-bottom: 6px; }
-.fia__vacio p { margin: 0; color: var(--texto-suave); }
+.fia__cerrar { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 12px; background: var(--suave); color: var(--acento-oscuro); font-size: 18px; }
 
 /* ---------- Abonos recibidos ---------- */
-.fia__historial { margin-top: 24px; padding: 22px 24px; border: 1px solid var(--borde); border-radius: 18px; background: #fff; scroll-margin-top: 12px; }
-.fia__historial-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.fia__historial {
+    margin-top: 26px; padding: 22px 24px; border: 1px solid var(--borde); border-radius: 18px; background: #fff;
+    box-shadow: 0 2px 10px rgba(16, 24, 40, .04); scroll-margin-top: 12px;
+}
+.fia__historial-cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.fia__historial-cab h2 { margin: 0; font-size: 1.15rem; color: var(--acento-oscuro); }
+.fia__historial-cab p { margin: 4px 0 0; color: var(--texto-suave); font-size: 14px; }
 .fia__historial-buscar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.fia__historial-buscar input { min-height: 48px; width: 240px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 12px; font: inherit; background: var(--suave); }
+.fia__historial-buscar input { min-height: 44px; width: 240px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--suave); font: 500 15px Inter, Arial, sans-serif; }
+.fia__historial-buscar button { min-height: 44px; padding: 0 18px; border: 1px solid var(--borde); border-radius: 999px; background: #fff; color: var(--acento-oscuro); font-weight: 600; font-size: 15px; }
+.fia__historial-buscar button:hover { border-color: var(--acento); }
 .fia__historial-buscar a { color: var(--acento); font-weight: 600; }
 .fia__abono {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1.4fr) 120px minmax(0, 1fr) 150px;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 4px;
-    border-bottom: 1px solid var(--borde);
+    display: grid; grid-template-columns: 120px minmax(0, 1.4fr) 120px minmax(0, 1fr) 150px;
+    align-items: center; gap: 16px; padding: 12px 4px; border-bottom: 1px solid var(--borde);
 }
 .fia__abono:last-child { border-bottom: 0; }
 .fia__abono-fecha { font-variant-numeric: tabular-nums; }
 .fia__abono-fecha small { display: block; color: var(--texto-suave); font-size: 13px; }
-.fia__abono-medio { justify-self: start; padding: 4px 10px; border-radius: 999px; background: var(--suave); border: 1px solid var(--borde); font-size: 14px; font-weight: 600; }
+.fia__abono-cliente { color: #1F2937; }
+.fia__abono-medio { justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--claro); color: var(--acento-oscuro); font-size: 13px; font-weight: 600; }
 .fia__abono-quien { color: var(--texto-suave); font-size: 14px; }
 .fia__abono-monto { display: grid; justify-items: end; }
 .fia__abono-monto strong { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; color: #047857; }
@@ -240,26 +98,52 @@
 .fia__paginas a { display: inline-flex; align-items: center; min-height: 44px; color: var(--acento); font-weight: 700; text-decoration: none; }
 .fia__paginas span { color: var(--texto-suave); }
 
+/* ---------- Panel lateral con los fiados de un cliente ---------- */
+.fia__panel {
+    width: min(560px, 100%); max-width: 100%; height: 100%; max-height: 100%;
+    margin: 0 0 0 auto; padding: 0; border: 0; background: var(--fondo-pagina, #F5F7F6);
+    font-family: Inter, Arial, sans-serif; box-shadow: -20px 0 40px rgba(16, 24, 40, .15);
+}
+.fia__panel::backdrop { background: hsla(var(--h), 30%, 12%, .45); }
+.fia__panel[open] { animation: fia-entra .25s ease-out; }
+@keyframes fia-entra { from { transform: translateX(40px); opacity: 0; } }
+.fia__hoja { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.fia__hoja-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.fia__hoja-cab h2 { margin: 8px 0 4px; font-size: 1.5rem; font-weight: 800; color: var(--acento-oscuro); letter-spacing: -.3px; }
+.fia__tel { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--acento); font-weight: 700; text-decoration: none; }
+.fia__hoja-total { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 18px; border-radius: 16px; background: var(--acento); color: #fff; }
+.fia__hoja-total span { font-weight: 600; opacity: .9; }
+.fia__hoja-total strong { font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fia__renglones { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fia__renglon {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 16px;
+    border: 1px solid var(--borde); border-radius: 14px; background: #fff;
+}
+.fia__renglon--mal { border-color: #FECACA; box-shadow: inset 4px 0 0 #DC2626; }
+.fia__renglon-info { display: grid; gap: 4px; min-width: 0; }
+.fia__renglon-info small { color: var(--texto-suave); font-size: 13px; }
+.fia__renglon-info > span:first-of-type { color: #1F2937; font-size: 15px; }
+.fia__plazo { font-size: 14px; font-weight: 700; color: var(--texto-suave); }
+.fia--mal { color: #B91C1C; }
+.fia--ojo { color: #B45309; }
+.fia__renglon-saldo { display: grid; justify-items: end; gap: 2px; }
+.fia__renglon-saldo small { font-size: 13px; color: var(--texto-suave); }
+.fia__renglon-saldo strong { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: #111827; }
+.fia__renglon-saldo .fia__btn { margin-top: 6px; min-height: 44px; }
+
 /* ---------- Ventana de abono ---------- */
 .fia__modal {
-    width: min(480px, calc(100% - 24px));
-    max-height: calc(100vh - 24px);
-    margin: auto;
-    inset: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 22px;
-    font-family: Inter, Arial, sans-serif;
+    width: min(480px, calc(100% - 24px)); max-height: calc(100vh - 24px); margin: auto; inset: 0;
+    padding: 0; border: 0; border-radius: 22px; font-family: Inter, Arial, sans-serif;
 }
-.fia__modal::backdrop { background: hsla(var(--h), 40%, 12%, .55); }
+.fia__modal::backdrop { background: hsla(var(--h), 30%, 12%, .55); }
 .fia__modal[open] { animation: fia-sube .25s ease-out; }
 @keyframes fia-sube { from { opacity: 0; transform: translateY(14px); } }
 .fia__modal form { display: grid; gap: 4px; padding: 22px; }
 .fia__modal-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
-.fia__modal-cab h2 { font-size: 1.25rem; }
+.fia__modal-cab h2 { margin: 0; font-size: 1.25rem; color: var(--acento-oscuro); }
 .fia__modal-cab p { margin: 4px 0 0; color: var(--texto-suave); }
 .fia__modal-cab p strong { color: #1F2937; font-variant-numeric: tabular-nums; }
-.fia__cerrar { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 12px; background: var(--suave); color: var(--acento-oscuro); font-size: 18px; cursor: pointer; }
 .fia__sin-caja { margin-bottom: 10px; padding: 12px 14px; border-radius: 14px; background: #FFFBEB; color: #92400E; }
 .fia__sin-caja p { margin: 4px 0 0; }
 .fia__sin-caja a { color: #92400E; font-weight: 700; }
@@ -270,12 +154,12 @@
 .fia__dinero input { flex: 1; width: 100%; min-width: 0; border: 0; background: transparent; font: 800 26px Inter, Arial, sans-serif; font-variant-numeric: tabular-nums; color: #1F2937; }
 .fia__dinero input:focus { outline: none; }
 .fia__rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.fia__rapidos button { min-height: 46px; padding: 0 14px; border: 2px solid var(--borde); border-radius: 12px; background: #fff; color: var(--acento-oscuro); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fia__rapidos button { min-height: 46px; padding: 0 16px; border: 1px solid var(--borde); border-radius: 999px; background: #fff; color: var(--acento-oscuro); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
 .fia__rapidos button:hover:not(:disabled) { border-color: var(--acento); }
 .fia__medios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.fia__medios button { min-height: 52px; padding: 0 6px; border: 2px solid var(--borde); border-radius: 12px; background: #fff; color: var(--acento-oscuro); font-weight: 600; font-size: 15px; }
+.fia__medios button { min-height: 50px; padding: 0 6px; border: 1px solid var(--borde); border-radius: 999px; background: #fff; color: var(--acento-oscuro); font-weight: 600; font-size: 15px; }
 .fia__medios button[aria-pressed="true"] { border-color: var(--acento); background: var(--acento); color: #fff; }
-.fia__queda { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 6px; padding: 14px 16px; border-radius: 14px; background: var(--suave); }
+.fia__queda { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 6px; padding: 14px 16px; border-radius: 14px; background: var(--claro); }
 .fia__queda span { font-weight: 600; color: var(--acento-oscuro); }
 .fia__queda strong { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--acento-oscuro); }
 .fia__queda--cero { background: #ECFDF5; }
@@ -284,50 +168,28 @@
 .fia__mensaje--error { background: #FEF2F2; color: #B91C1C; }
 .fia__modal .fia__btn--grande { margin-top: 10px; }
 
-/* ---------- Pantallas medianas ---------- */
-@media (max-width: 1180px) {
-    .fia__renglon { grid-template-columns: 96px minmax(0, 1fr) auto; }
-    .fia__renglon .fia__btn { grid-column: 2 / -1; justify-self: end; }
-    .fia__abono { grid-template-columns: 110px minmax(0, 1fr) auto; }
-    .fia__abono-quien { display: none; }
-    .fia__abono-medio { grid-column: 3; grid-row: 1; }
-    .fia__abono-monto { grid-column: 3; }
-}
-
-/* ---------- Celular: primero la lista; al tocar un cliente se ve su hoja ---------- */
+/* ---------- Celular ---------- */
 @media (max-width: 900px) {
-    .fia__resumen { grid-template-columns: 1fr; gap: 10px; }
-    .fia__trabajo { grid-template-columns: minmax(0, 1fr); }
-    .fia__lista { position: static; }
-    .fia__clientes { max-height: none; }
-    .fia__trabajo:not(.fia__trabajo--detalle) .fia__detalle { display: none; }
-    .fia__trabajo--detalle .fia__lista { display: none; }
-    .fia__volver-lista {
-        display: inline-flex;
-        align-items: center;
-        min-height: 48px;
-        margin-bottom: 8px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--acento);
-        font-weight: 700;
-    }
-    .fia__hoja::before { left: 64px; }
-    .fia__hoja-cab { padding: 18px 16px 14px 80px; }
-    .fia__hoja-total { justify-items: start; }
-    .fia__renglon { grid-template-columns: 64px minmax(0, 1fr); gap: 10px 14px; padding: 14px 14px 14px 0; }
-    .fia__renglon-saldo { grid-column: 2; justify-items: start; }
-    .fia__renglon .fia__btn { grid-column: 2; justify-self: stretch; }
-    .fia__renglon-fecha strong { font-size: 16px; }
     .fia__abono { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
-    .fia__abono-fecha { grid-column: 1; }
-    .fia__abono-cliente { grid-column: 1; }
+    .fia__abono-quien { display: none; }
+    .fia__abono-fecha, .fia__abono-cliente { grid-column: 1; }
     .fia__abono-medio { grid-column: 2; grid-row: 1; justify-self: end; }
     .fia__abono-monto { grid-column: 2; grid-row: 2; }
-    .fia__historial-buscar input { width: 100%; }
+}
+@media (max-width: 640px) {
+    .pnl__kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpi__valor { font-size: 1.2rem; }
+    .pnl__cab .pnl__accion { width: 100%; justify-content: center; }
+    .fia__buscar { margin-left: 0; width: 100%; }
+    .fia__historial { padding: 18px 16px; }
+    .fia__historial-buscar, .fia__historial-buscar input { width: 100%; }
+    .fia__historial-buscar input { flex: 1; }
+    .fia__hoja { padding: 18px 16px; }
+    .fia__renglon { grid-template-columns: minmax(0, 1fr); }
+    .fia__renglon-saldo { grid-template-columns: auto 1fr; justify-items: start; align-items: baseline; column-gap: 8px; }
+    .fia__renglon-saldo .fia__btn { grid-column: 1 / -1; width: 100%; }
     .fia__medios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .fia *, .fia__modal { animation: none !important; transition: none !important; }
+    .fia *, .fia__modal, .fia__panel { animation: none !important; transition: none !important; }
 }

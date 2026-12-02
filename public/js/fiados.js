@@ -1,7 +1,7 @@
 // =====================================================
 // LEDGERA · Fiado
 // Lógica de Jonathan (centavos, el abono no supera el saldo, no se repite un abono incierto)
-// con la interfaz del proyecto: el cuaderno de clientes y una ventana de abono con botones.
+// con la interfaz del proyecto: una tarjeta por cliente, panel lateral con sus fiados y ventana de abono.
 // POST a la URL de cada fiado (fiados.abonos.store) con { monto_recibido (centavos), medio_pago }.
 // =====================================================
 'use strict';
@@ -15,58 +15,53 @@
         setTimeout(() => { $('notificacionAbono').hidden = true; }, 5000);
     }
 
-    // ---------- Lista de clientes y hoja del cliente elegido ----------
+    // ---------- Tarjetas de clientes: filtro y búsqueda ----------
     const buscador = $('buscarCliente');
-    const filas = Array.from(document.querySelectorAll('.fia__cliente'));
-    const hojas = document.querySelectorAll('.fia__hoja');
+    const tarjetas = Array.from(document.querySelectorAll('.fia__card'));
     const normal = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     let filtro = 'todos';
-    let elegido = null;
-    const enCelular = () => window.matchMedia('(max-width: 900px)').matches;
-
-    function elegir(id, desdeToque = false) {
-        elegido = id;
-        filas.forEach(f => f.setAttribute('aria-pressed', String(f.dataset.cliente === id)));
-        hojas.forEach(h => {
-            h.hidden = h.dataset.hoja !== id;
-            h.querySelectorAll('.fia-credito').forEach(r => { r.hidden = filtro === 'vencidos' && r.dataset.vencido !== '1'; });
-        });
-        document.querySelector('.fia__trabajo')?.classList.toggle('fia__trabajo--detalle', desdeToque && enCelular());
-        if (desdeToque && enCelular()) $('detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
 
     function filtrar() {
-        if (!buscador) return;
-        const q = normal(buscador.value);
+        const q = normal(buscador?.value);
         const qNum = q.replace(/\D/g, '');
-        const visibles = filas.filter(f => {
-            const coincide = !q || normal(f.dataset.nombre).includes(q) || (qNum && f.dataset.telefono.replace(/\D/g, '').includes(qNum));
-            const ok = coincide && (filtro === 'todos' || f.dataset.vencido === '1');
-            f.parentElement.hidden = !ok;
-            return ok;
+        let visibles = 0;
+        tarjetas.forEach(t => {
+            const coincide = !q || normal(t.dataset.nombre).includes(q) || (qNum && t.dataset.telefono.replace(/\D/g, '').includes(qNum));
+            const pasa = { todos: true, vencido: t.dataset.vencido === '1', pronto: t.dataset.pronto === '1', aldia: t.dataset.estado === 'aldia' }[filtro];
+            const ok = coincide && pasa;
+            t.hidden = !ok;
+            if (ok) visibles++;
         });
-        $('sinResultados').hidden = visibles.length > 0;
-        if (!visibles.length) { hojas.forEach(h => { h.hidden = true; }); return; }
-        // Si el elegido quedó oculto, se pasa al primero de la lista
-        elegir(visibles.some(f => f.dataset.cliente === elegido) ? elegido : visibles[0].dataset.cliente);
+        if ($('sinResultados')) $('sinResultados').hidden = visibles > 0 || !tarjetas.length;
     }
     function ponerFiltro(nuevo) {
         filtro = nuevo;
-        document.querySelectorAll('.fia-filtro').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filtro === nuevo)));
+        document.querySelectorAll('#atajos [data-filtro]').forEach(b => b.classList.toggle('activo', b.dataset.filtro === nuevo));
+        document.querySelectorAll('.kpi[data-filtro]').forEach(b => b.classList.toggle('activo', nuevo !== 'todos' && b.dataset.filtro === nuevo));
         filtrar();
     }
-
-    filas.forEach(f => f.addEventListener('click', () => elegir(f.dataset.cliente, true)));
-    buscador?.addEventListener('input', filtrar);
     document.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
         ponerFiltro(b.dataset.filtro);
-        if (b.classList.contains('fia__cifra')) document.querySelector('.fia__trabajo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (b.classList.contains('kpi')) $('listaClientes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
-    $('volverLista')?.addEventListener('click', () => {
-        document.querySelector('.fia__trabajo').classList.remove('fia__trabajo--detalle');
-        document.querySelector('.fia__lista').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    buscador?.addEventListener('input', filtrar);
+
+    // ---------- Panel lateral con los fiados del cliente ----------
+    const panel = $('hojaCliente');
+    function abrirHoja(id) {
+        panel.querySelectorAll('.fia__hoja').forEach(h => { h.hidden = h.dataset.hoja !== id; });
+        panel.showModal();
+        panel.scrollTop = 0;
+    }
+    tarjetas.forEach(t => t.addEventListener('click', e => {
+        if (e.target.closest('a')) return;
+        abrirHoja(t.dataset.cliente);
+    }));
+    panel.querySelectorAll('[data-cerrar-hoja]').forEach(b => b.addEventListener('click', () => panel.close()));
+    panel.addEventListener('click', e => {   // clic afuera del panel
+        const r = panel.getBoundingClientRect();
+        if (e.target === panel && (e.clientX < r.left || e.clientX > r.right)) panel.close();
     });
-    if (filas.length) elegir(filas[0].dataset.cliente);
 
     // ---------- Abonar ----------
     const modal = $('modalAbono');
@@ -205,7 +200,4 @@
         }
     });
 
-    // ---------- Encabezado ----------
-    $('btnBack').addEventListener('click', () => { window.location.href = window.LEDGERA.base + '/dashboard'; });
-    if (window.LEDGERA.usuario) $('headerUserName').textContent = window.LEDGERA.usuario.nombre;
 })();
