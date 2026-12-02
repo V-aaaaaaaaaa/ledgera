@@ -1,461 +1,197 @@
-
+// =====================================================
+// LEDGERA · Fiado
+// Lógica de Jonathan (centavos, el abono no supera el saldo, no se repite un abono incierto)
+// con la interfaz del proyecto: el cuaderno de clientes y una ventana de abono con botones.
+// POST a la URL de cada fiado (fiados.abonos.store) con { monto_recibido (centavos), medio_pago }.
+// =====================================================
 'use strict';
-// Mostrar confirmación después de actualizar la cartera.
-
-const notificacion = document.getElementById('notificacionAbono');
-
-if (sessionStorage.getItem('abonoExitoso') === 'true') {
-
-    sessionStorage.removeItem('abonoExitoso');
-
-    notificacion.hidden = false;
-
-    setTimeout(() => {
-        notificacion.hidden = true;
-    }, 5000);
-
-}
-
-const buscador = document.getElementById('buscarCliente');
-const clientes = document.querySelectorAll('.fia-cliente');
-const filtros = document.querySelectorAll('.fia-filtro');
-const sinResultados = document.getElementById('sinResultados');
-
-let filtroActual = 'todos';
-
-// Normalizar texto para facilitar las búsquedas.
-function normalizar(texto) {
-    return String(texto ?? '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-}
-
-// Aplicar búsqueda y filtros de cartera.
-function filtrarClientes() {
-
-    const consulta = normalizar(buscador.value);
-    let visibles = 0;
-
-    clientes.forEach(cliente => {
-
-        const nombre = normalizar(cliente.dataset.nombre);
-        const telefono = normalizar(cliente.dataset.telefono);
-
-        const coincide =
-            nombre.includes(consulta) ||
-            telefono.includes(consulta);
-
-        const creditos = cliente.querySelectorAll('.fia-credito');
-
-        let creditosVisibles = 0;
-
-        creditos.forEach(credito => {
-
-            const cumpleFiltro =
-                filtroActual === 'todos' ||
-                credito.dataset.vencido === '1';
-
-            credito.hidden = !cumpleFiltro;
-
-            if (cumpleFiltro) {
-                creditosVisibles++;
-            }
-
-        });
-
-        const mostrar = coincide && creditosVisibles > 0;
-
-        cliente.hidden = !mostrar;
-
-        if (mostrar) {
-
-            visibles++;
-
-            if (consulta || filtroActual === 'vencidos') {
-                cliente.open = true;
-            }
-
-        }
-
-    });
-
-    sinResultados.hidden =
-        visibles > 0 || clientes.length === 0;
-}
-
-// Búsqueda en tiempo real.
-buscador.addEventListener('input', filtrarClientes);
-
-// Cambiar filtro seleccionado.
-filtros.forEach(boton => {
-
-    boton.addEventListener('click', () => {
-
-        filtroActual = boton.dataset.filtro;
-
-        filtros.forEach(filtro => {
-            filtro.classList.remove('activo');
-            filtro.setAttribute('aria-pressed', 'false');
-        });
-
-        boton.classList.add('activo');
-        boton.setAttribute('aria-pressed', 'true');
-
-        filtrarClientes();
-
-    });
-
-});
-
-// =========================================
-// REGISTRO DE ABONOS
-// =========================================
-
 (() => {
+    const $ = id => document.getElementById(id);
 
-    const modal = document.getElementById('modalAbono');
-    const form = document.getElementById('formAbono');
-    const monto = document.getElementById('montoAbono');
-    const medio = document.getElementById('medioAbono');
-    const confirmar = document.getElementById('confirmarAbono');
-    const cerrar = document.getElementById('cerrarAbono');
-    const pagarCompleto = document.getElementById('pagarCompleto');
-    const mensaje = document.getElementById('mensajeAbono');
-    const nuevoSaldo = document.getElementById('abonoNuevoSaldo');
+    // ---------- Aviso después de abonar (la página se recarga) ----------
+    if (sessionStorage.getItem('abonoExitoso') === 'true') {
+        sessionStorage.removeItem('abonoExitoso');
+        $('notificacionAbono').hidden = false;
+        setTimeout(() => { $('notificacionAbono').hidden = true; }, 5000);
+    }
 
+    // ---------- Buscar y filtrar el cuaderno ----------
+    const buscador = $('buscarCliente');
+    const hojas = document.querySelectorAll('.fia-cliente');
+    let filtro = 'todos';
+    const normal = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+    function filtrar() {
+        const q = normal(buscador.value);
+        const qNum = q.replace(/\D/g, '');
+        let visibles = 0;
+        hojas.forEach(hoja => {
+            const coincide = normal(hoja.dataset.nombre).includes(q) || (qNum && normal(hoja.dataset.telefono).replace(/\D/g, '').includes(qNum));
+            let renglones = 0;
+            hoja.querySelectorAll('.fia-credito').forEach(r => {
+                const ok = filtro === 'todos' || r.dataset.vencido === '1';
+                r.hidden = !ok;
+                if (ok) renglones++;
+            });
+            const mostrar = (!q || coincide) && renglones > 0;
+            hoja.hidden = !mostrar;
+            if (mostrar) {
+                visibles++;
+                if (q || filtro === 'vencidos') hoja.open = true;
+            }
+        });
+        $('sinResultados').hidden = visibles > 0 || hojas.length === 0;
+    }
+    function ponerFiltro(nuevo) {
+        filtro = nuevo;
+        document.querySelectorAll('.fia-filtro').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filtro === nuevo)));
+        filtrar();
+    }
+    buscador.addEventListener('input', filtrar);
+    document.querySelectorAll('[data-filtro]').forEach(b => b.addEventListener('click', () => {
+        ponerFiltro(b.dataset.filtro);
+        if (b.classList.contains('fia__vencido')) document.querySelector('.fia__herramientas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+
+    // ---------- Abonar ----------
+    const modal = $('modalAbono');
+    const form = $('formAbono');
+    const monto = $('montoAbono');
+    const medio = $('medioAbono');
+    const confirmar = $('confirmarAbono');
+    const cerrar = $('cerrarAbono');
+    const mensaje = $('mensajeAbono');
+    const cajaAbierta = window.cajaAbiertaFiado !== false;
     let saldo = 0;
     let destino = '';
     let procesando = false;
     let requiereRecarga = false;
 
-    // Formato monetario colombiano.
-
-    const moneda = centavos =>
-        new Intl.NumberFormat('es-CO', {
-            style: 'currency',
-            currency: 'COP',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 2
-        }).format(centavos / 100);
-
-    // Convertir pesos a centavos enteros.
-
+    const moneda = c => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(c / 100);
+    // "150.000" o "150.000,50" -> centavos enteros
     function aCentavos(valor) {
-
-        const texto = String(valor).trim().replace(',', '.');
-
-        if (!/^\d+(\.\d{1,2})?$/.test(texto)) {
-            return null;
-        }
-
-        const [entero, decimal = ''] = texto.split('.');
-
-        const resultado =
-            Number(entero) * 100 +
-            Number(decimal.padEnd(2, '0'));
-
-        return Number.isSafeInteger(resultado)
-            && resultado <= 999999999999
-            ? resultado
-            : null;
+        const t = String(valor).trim().replace(/\./g, '').replace(',', '.');
+        if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+        const [e, d = ''] = t.split('.');
+        const c = Number(e) * 100 + Number(d.padEnd(2, '0'));
+        return Number.isSafeInteger(c) && c <= 999999999999 ? c : null;
     }
-    // Interpretar el importe con formato colombiano.
-    function aCentavosMonto(valor) {
-        return aCentavos(
-            String(valor).replace(/\./g, '')
-        );
+    const saldoServidor = v => aCentavos(String(v).replace('.', ','));   // "45000.00" del servidor
+    function formatoMonto(c) {
+        const miles = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return c % 100 === 0 ? miles : `${miles},${String(c % 100).padStart(2, '0')}`;
     }
-
-    // Mostrar pesos con separadores y dos decimales.
-    function formatoMonto(centavos) {
-        return (centavos / 100).toLocaleString('es-CO', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
-    }
-
-    function mostrarMensaje(texto, tipo) {
-
+    function avisar(texto, tipo = 'error') {
         mensaje.textContent = texto;
-        mensaje.className = tipo;
-        mensaje.hidden = false;
+        mensaje.className = 'fia__mensaje fia__mensaje--' + tipo;
+        mensaje.hidden = !texto;
     }
 
-    // Validar y calcular el nuevo saldo.
-
-    function calcularAbono() {
-
-        const recibido = aCentavosMonto(monto.value);
-
-        const valido =
-            recibido !== null &&
-            recibido > 0 &&
-            recibido <= saldo;
-
-        nuevoSaldo.textContent = moneda(
-            valido ? saldo - recibido : saldo
-        );
-
-        confirmar.disabled =
-            !valido || procesando || requiereRecarga;
-
-        if (procesando || requiereRecarga) {
-            return;
-        }
-
-        mensaje.hidden = true;
-
-        if (recibido !== null && recibido > saldo) {
-
-            mostrarMensaje(
-                'El abono no puede superar el saldo pendiente.',
-                'error'
-            );
-
-        } else if (monto.value.trim() && !valido) {
-
-            mostrarMensaje(
-                'Ingresa un monto válido mayor a cero, sin separadores de miles.',
-                'error'
-            );
-        }
+    function calcular() {
+        const recibido = monto.value.trim() === '' ? null : aCentavos(monto.value);
+        const valido = recibido !== null && recibido > 0 && recibido <= saldo;
+        $('abonoNuevoSaldo').textContent = moneda(valido ? saldo - recibido : saldo);
+        $('abonoNuevoSaldo').closest('.fia__queda').classList.toggle('fia__queda--cero', valido && recibido === saldo);
+        confirmar.disabled = !valido || procesando || requiereRecarga || !cajaAbierta;
+        confirmar.textContent = valido ? `Registrar abono de ${moneda(recibido)}` : 'Registrar abono';
+        if (procesando || requiereRecarga) return;
+        if (recibido !== null && recibido > saldo) avisar(`El abono no puede ser mayor a lo que debe (${moneda(saldo)}).`);
+        else if (monto.value.trim() && recibido === null) avisar('Escribe solo números. Ejemplo: 50.000');
+        else avisar('');
     }
 
-    // Abrir modal.
-
-    document.querySelectorAll('.fia-abonar[data-url]')
-        .forEach(boton => {
-
-            boton.addEventListener('click', () => {
-
-                saldo = aCentavos(boton.dataset.saldo);
-
-                if (saldo === null || saldo <= 0) {
-                    return;
-                }
-
-                destino = boton.dataset.url;
-
-                procesando = false;
-                requiereRecarga = false;
-
-                form.reset();
-
-                monto.disabled = false;
-                medio.disabled = false;
-                pagarCompleto.disabled = false;
-
-                confirmar.textContent = 'Confirmar abono';
-
-                document.getElementById('abonoCliente')
-                    .textContent = boton.dataset.cliente;
-
-                document.getElementById('abonoSaldo')
-                    .textContent = moneda(saldo);
-                document.getElementById('montoPagoCompleto')
-                    .textContent = moneda(saldo);
-
-                mensaje.hidden = true;
-
-                calcularAbono();
-
-                modal.showModal();
-                monto.focus();
-
-            });
-
-        });
-
-    // Formato monetario mientras escribe.
-monto.addEventListener('input', () => {
-
-    const texto = monto.value.replace(/\./g, '');
-
-    if (!/^\d{0,10}(,\d{0,2})?$/.test(texto)) {
-
-        monto.value = '';
-        calcularAbono();
-
-        mostrarMensaje(
-            'Ingresa únicamente números y coma decimal.',
-            'error'
-        );
-
-        return;
+    function elegirMedio(valor) {
+        medio.value = valor;
+        document.querySelectorAll('[data-medio]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.medio === valor)));
     }
+    document.querySelectorAll('[data-medio]').forEach(b => b.addEventListener('click', () => { if (!procesando && !requiereRecarga) elegirMedio(b.dataset.medio); }));
 
-    const [entero, decimal] = texto.split(',');
+    document.querySelectorAll('.fia-abonar[data-url]').forEach(boton => boton.addEventListener('click', () => {
+        saldo = saldoServidor(boton.dataset.saldo);
+        if (saldo === null || saldo <= 0) return;
+        destino = boton.dataset.url;
+        procesando = false;
+        requiereRecarga = false;
+        form.reset();
+        elegirMedio('Efectivo');
+        [monto, $('pagarCompleto'), $('pagarMitad')].forEach(c => { c.disabled = !cajaAbierta; });
+        document.querySelectorAll('[data-medio]').forEach(b => { b.disabled = !cajaAbierta; });
+        $('abonoCliente').textContent = boton.dataset.cliente;
+        $('abonoSaldo').textContent = moneda(saldo);
+        $('montoPagoCompleto').textContent = moneda(saldo);
+        $('montoMitad').textContent = moneda(Math.floor(saldo / 2 / 100) * 100);
+        avisar('');
+        calcular();
+        modal.showModal();
+        if (cajaAbierta) monto.focus();
+    }));
 
-    monto.value = entero
-        ? Number(entero).toLocaleString('es-CO')
-        : '';
-
-    if (decimal !== undefined) {
-        monto.value += ',' + decimal;
-    }
-
-    calcularAbono();
-
-});
-
-    // Completar los decimales al salir del campo.
-    monto.addEventListener('blur', () => {
-
-        const centavos = aCentavosMonto(monto.value);
-
-        if (centavos !== null) {
-            monto.value = formatoMonto(centavos);
-        }
-
+    // Puntos de miles mientras escribe
+    monto.addEventListener('input', () => {
+        const t = monto.value.replace(/\./g, '').replace(/[^\d,]/g, '');
+        const [e, d] = t.split(',');
+        monto.value = (e ? Number(e.slice(0, 10)).toLocaleString('es-CO') : '') + (d !== undefined ? ',' + d.slice(0, 2) : '');
+        calcular();
     });
+    $('pagarCompleto').addEventListener('click', () => { monto.value = formatoMonto(saldo); calcular(); });
+    $('pagarMitad').addEventListener('click', () => { monto.value = formatoMonto(Math.floor(saldo / 2 / 100) * 100); calcular(); });
 
-    // Liquidar el fiado seleccionado.
+    cerrar.addEventListener('click', () => { if (!procesando) modal.close(); });
+    modal.addEventListener('cancel', e => { if (procesando) e.preventDefault(); });
+    modal.addEventListener('click', e => { if (e.target === modal && !procesando) modal.close(); });   // clic afuera
+    modal.addEventListener('close', () => { if (requiereRecarga) window.location.reload(); });
 
-    pagarCompleto.addEventListener('click', () => {
-
-        monto.value = formatoMonto(saldo);
-
-        calcularAbono();
-
-    });
-
-    // Cerrar modal.
-
-    cerrar.addEventListener('click', () => {
-
-        if (!procesando) {
-            modal.close();
-        }
-
-    });
-
-    modal.addEventListener('cancel', event => {
-
-        if (procesando) {
-            event.preventDefault();
-        }
-
-    });
-
-    modal.addEventListener('close', () => {
-
-        if (requiereRecarga) {
-            window.location.reload();
-        }
-
-    });
-
-    // Registrar abono en Laravel.
-
-    form.addEventListener('submit', async event => {
-
-        event.preventDefault();
-
-        const recibido = aCentavosMonto(monto.value);
-
-        if (
-            !recibido ||
-            recibido > saldo ||
-            procesando ||
-            requiereRecarga
-        ) {
-            return;
-        }
-
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const recibido = aCentavos(monto.value);
+        if (!recibido || recibido > saldo || procesando || requiereRecarga || !cajaAbierta) return;
         procesando = true;
-
-        confirmar.disabled = true;
-        cerrar.disabled = true;
-        monto.disabled = true;
-        medio.disabled = true;
-        pagarCompleto.addEventListener('click', () => {
-        monto.value = formatoMonto(saldo);
-        calcularAbono();
-    });
-
-        confirmar.textContent = 'Registrando...';
-        mensaje.hidden = true;
-
+        [confirmar, cerrar, monto, $('pagarCompleto'), $('pagarMitad')].forEach(c => { c.disabled = true; });
+        confirmar.textContent = 'Registrando…';
+        avisar('');
         try {
-
-            const respuesta = await fetch(destino, {
-
+            const r = await fetch(destino, {
                 method: 'POST',
                 credentials: 'same-origin',
                 redirect: 'error',
-
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN':
-                        form.querySelector('[name="_token"]').value
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value,
                 },
-
-                body: JSON.stringify({
-                    monto_recibido: recibido,
-                    medio_pago: medio.value
-                })
-
+                body: JSON.stringify({ monto_recibido: recibido, medio_pago: medio.value }),
             });
-
-            const data = await respuesta.json();
-
-            if (respuesta.status === 422) {
-
-                const errores = Object.values(
-                    data.errors ?? {}
-                ).flat();
-
-                mostrarMensaje(
-                    errores[0] ??
-                    data.message ??
-                    'Verifica los datos del abono.',
-                    'error'
-                );
-
+            const data = await r.json().catch(() => ({}));
+            if (r.status === 201 && data.ok) {
+                requiereRecarga = true;
+                sessionStorage.setItem('abonoExitoso', 'true');
+                modal.close();
                 return;
             }
-
-            if (respuesta.status !== 201 || !data.ok) {
-                throw new Error('Operación no confirmada');
+            if (r.status === 401 || r.status === 419) { window.location.href = window.LEDGERA.base + '/'; return; }
+            // Rechazo conocido (caja cerrada, saldo cambió, datos inválidos): se puede corregir y reintentar
+            if ([400, 403, 404, 409, 422, 423, 429].includes(r.status)) {
+                const errores = Object.values(data.errors ?? {}).flat();
+                avisar(errores[0] ?? data.mensaje ?? data.message ?? 'Revisa los datos del abono.');
+                return;
             }
-
+            throw new Error('No confirmado');
+        } catch (err) {
+            // No se sabe si quedó registrado: no se deja repetir sin revisar
             requiereRecarga = true;
-
-            sessionStorage.setItem('abonoExitoso', 'true');
-
-            modal.close();
-
-        } catch (error) {
-
-            requiereRecarga = true;
-
-            mostrarMensaje(
-                'No se pudo confirmar el abono. Verifica la cartera y la caja antes de volver a cobrar.',
-                'error'
-            );
-
+            avisar('No se pudo confirmar el abono. Cierra la ventana y revisa la deuda antes de volver a cobrar.');
         } finally {
-
             procesando = false;
             cerrar.disabled = false;
-
-            monto.disabled = requiereRecarga;
-            medio.disabled = requiereRecarga;
-            pagarCompleto.disabled = requiereRecarga;
-
-            confirmar.textContent = requiereRecarga
-                ? 'Cierra para actualizar'
-                : 'Confirmar abono';
-
-            confirmar.disabled =
-                requiereRecarga ||
-                recibido <= 0 ||
-                recibido > saldo;
+            [monto, $('pagarCompleto'), $('pagarMitad')].forEach(c => { c.disabled = requiereRecarga; });
+            if (requiereRecarga) { confirmar.textContent = 'Cierra para actualizar'; confirmar.disabled = true; }
+            else calcular();
         }
-
     });
 
+    // ---------- Encabezado ----------
+    $('btnBack').addEventListener('click', () => { window.location.href = window.LEDGERA.base + '/dashboard'; });
+    if (window.LEDGERA.usuario) $('headerUserName').textContent = window.LEDGERA.usuario.nombre;
+    hojas[0] && (hojas[0].open = true);
 })();

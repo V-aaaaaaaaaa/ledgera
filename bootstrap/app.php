@@ -46,9 +46,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 503 => 'LEDGERA está en mantenimiento. Vuelve en unos minutos.',
             ];
 
+            // Si el código cortó con un mensaje propio en español (abort(409, 'Debes abrir tu caja...')),
+            // ese mensaje es el que el usuario necesita. Los 404 traen texto técnico en inglés: se ignora.
+            $propio = $e instanceof HttpExceptionInterface && in_array($codigo, [400, 403, 409, 422, 423], true)
+                ? trim($e->getMessage()) : '';
+
             $respuesta = [
                 'ok' => false,
-                'mensaje' => $mensajes[$codigo]
+                'mensaje' => ($propio !== '' ? $propio : null) ?? $mensajes[$codigo]
                     ?? 'Algo salió mal y no se pudo completar. Intenta de nuevo; si sigue pasando, usa "Reportar un problema".',
             ];
 

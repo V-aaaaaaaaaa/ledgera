@@ -42,6 +42,7 @@ class FiadoController extends Controller
                 's.monto_original',
                 's.saldo_pendiente',
                 's.fecha_vencimiento',
+                's.plazo_dias',
                 's.estado_credito'
             )
             ->orderBy('c.nombre_completo')
@@ -125,10 +126,14 @@ class FiadoController extends Controller
 
             ->fragment('historialAbonos');
 
+        // Para avisar antes de abonar si la caja está cerrada
+        $cajaAbierta = (bool) app(CajaService::class)->abierta($actor);
+
         return view('operativo.fiados', compact(
             'fiados',
             'historial',
-            'busquedaHistorial'
+            'busquedaHistorial',
+            'cajaAbierta'
         ));
     }
 

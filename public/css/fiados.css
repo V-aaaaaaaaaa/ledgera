@@ -1,154 +1,299 @@
-/* LEDGERA Experience V2 — Cartera y abonos */
+/* =====================================================
+   LEDGERA · Fiado (tema-fiado, coral)
+   Lo memorable: cada cliente es una hoja del cuaderno de fiados (margen rojo y renglones),
+   que es justo lo que LEDGERA reemplaza. Lo demás, sobrio y con botones grandes.
+   Solo variables de tema.css; los estados (rojo, ámbar) llevan color fijo.
+   ===================================================== */
+
 .fia {
-    --fia-primary: #124a36;
-    --fia-text: #182c23;
-    --fia-muted: #63736a;
-    --fia-border: #e1e7e2;
-    --fia-soft: #f3f6f3;
-    max-width: 1440px;
+    max-width: 980px;
     margin: 0 auto;
-    padding: clamp(20px,4vw,52px);
-    color: var(--fia-text);
-    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    padding: 24px clamp(14px, 3vw, 32px) 56px;
+    color: #1F2937;
+    font-family: Inter, Arial, sans-serif;
+    font-size: 16px;
 }
-.fia * { box-sizing: border-box; }
 .fia [hidden] { display: none !important; }
-.fia-header { display: flex; align-items: center; gap: 20px; margin-bottom: 28px; }
-.fia-header h1 { font-size: clamp(30px,4vw,44px); font-weight: 750; letter-spacing: -1.5px; margin: 0 0 6px; }
-.fia-header p { margin: 0; color: var(--fia-muted); font-size: 14px; }
-.fia-volver { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; background: white; border: 1px solid var(--fia-border); border-radius: 14px; color: var(--fia-primary); text-decoration: none; }
-.fia-volver:hover { background: #e0ebe2; }
-
-/* Cartera: el saldo total domina; mora y clientes son secundarios. */
-.fia-resumen { display: grid; grid-template-columns: minmax(0,1.5fr) repeat(2,minmax(0,1fr)); gap: 16px; margin-bottom: 24px; }
-.fia-kpi { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-width: 0; min-height: 150px; padding: clamp(18px,2.5vw,28px); background: white; border: 1px solid var(--fia-border); border-radius: 24px; box-shadow: 0 8px 30px #124a3608; }
-.fia-kpi span { font-size: 13px; font-weight: 600; }
-.fia-kpi strong { font-size: clamp(23px,2.6vw,36px); letter-spacing: -1.2px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fia-kpi small { font-size: 12px; color: var(--fia-muted); }
-.fia-kpi-principal { background: radial-gradient(ellipse at top right,#267a57,transparent 65%),var(--fia-primary); color: white; border-color: transparent; }
-.fia-kpi-principal small { color: #c5dfce; }
-.fia-kpi-mora strong { color: #a34e0b; }
-.fia-herramientas { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-.fia-buscador { display: flex; align-items: center; flex: 1; min-width: 0; gap: 12px; min-height: 52px; padding: 12px 16px; background: white; border: 1px solid var(--fia-border); border-radius: 14px; color: var(--fia-muted); }
-.fia-buscador input { width: 100%; min-width: 0; border: none; outline: none; background: transparent; color: var(--fia-text); font: inherit; font-size: 16px; }
-.fia-buscador:focus-within { outline: 2px solid #72ac88; border-color: var(--fia-primary); }
-.fia-filtros { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #e4ebe5; }
-.fia-filtro { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 11px; background: transparent; color: var(--fia-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.fia-filtro.activo { color: var(--fia-primary); background: white; box-shadow: 0 2px 6px #0000000a; }
-
-/* Fichas de clientes: abrir solo lo necesario. */
-.fia-clientes { display: flex; flex-direction: column; min-width: 0; gap: 12px; }
-.fia-cliente { min-width: 0; background: white; border: 1px solid var(--fia-border); border-radius: 20px; overflow: hidden; box-shadow: 0 4px 18px #124a3606; transition: border-color .2s ease; }
-.fia-cliente[open] { border-color: #84b69a; }
-.fia-cliente-header { display: flex; align-items: center; gap: 14px; padding: 20px; cursor: pointer; list-style: none; }
-.fia-cliente-header::-webkit-details-marker { display: none; }
-.fia-cliente-header:hover, .fia-cliente[open] .fia-cliente-header { background: #f2f7f3; }
-.fia-avatar, .fia-movimiento-icono { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 15px; background: #e0ebe2; color: var(--fia-primary); }
-.fia-cliente-info { flex: 1; min-width: 0; }
-.fia-cliente-info h3 { margin: 0 0 6px; font-size: 16px; overflow-wrap: anywhere; }
-.fia-cliente-info small, .fia-cliente-saldo small { color: var(--fia-muted); font-size: 12px; }
-.fia-cliente-saldo { display: flex; flex-direction: column; text-align: right; gap: 5px; min-width: 0; }
-.fia-cliente-saldo strong { color: var(--fia-primary); font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fia-chevron { color: var(--fia-muted); font-size: 12px; transition: transform .2s ease; }
-.fia-cliente[open] .fia-chevron { transform: rotate(180deg); }
-.fia-creditos { padding: 0 20px 8px; }
-.fia-credito { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 16px; padding: 20px 0; border-top: 1px solid var(--fia-border); }
-.fia-credito-info { display: flex; flex-direction: column; min-width: 0; gap: 6px; }
-.fia-credito-info strong { font-size: 23px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fia-credito-info small, .fia-credito-info span, .fia-credito-estado small { color: var(--fia-muted); font-size: 12px; }
-.fia-credito-estado { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.fia-estado { display: inline-block; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 600; }
-.fia-estado.pendiente { color: #166534; background: #dcfce7; }
-.fia-estado.vencido { color: #b91c1c; background: #fee2e2; }
-.fia-abonar { min-height: 46px; padding: 12px 18px; background: var(--fia-primary); border: 0; border-radius: 12px; color: white; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .2s ease; }
-.fia-abonar:hover:not(:disabled) { background: #28674b; }
-.fia-abonar:disabled { opacity: .55; cursor: not-allowed; }
-.fia-vacio { padding: 36px 18px; text-align: center; background: white; border: 1px dashed var(--fia-border); border-radius: 18px; color: var(--fia-muted); }
-.fia-vacio i { font-size: 28px; color: var(--fia-primary); }
-.fia-vacio h3 { color: var(--fia-text); margin-bottom: 8px; }
-.fia-vacio p { font-size: 14px; }
-
-/* Cobro: importe destacado y acción de pago total inequívoca. */
-.fia-modal { width: min(460px,calc(100% - 24px)); max-height: 90dvh; overflow-y: auto; padding: 26px; margin: auto; border: 0; border-radius: 26px; background: white; color: var(--fia-text); box-shadow: 0 20px 70px #102d2338; }
-.fia-modal::backdrop { background: #142b2373; }
-.fia-modal form { display: flex; flex-direction: column; gap: 14px; }
-.fia-modal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.fia-modal-header h2 { margin: 0 0 6px; font-size: 25px; letter-spacing: -.7px; }
-.fia-modal-header p { color: var(--fia-muted); font-size: 13px; margin: 0; }
-.fia-modal-cerrar { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--fia-soft); color: var(--fia-text); cursor: pointer; }
-.fia-modal-saldo { display: flex; flex-direction: column; gap: 8px; padding: 20px; background: var(--fia-primary); color: white; border-radius: 18px; }
-.fia-modal-saldo strong { font-size: 32px; letter-spacing: -1px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fia-modal label { font-size: 13px; font-weight: 600; }
-.fia-modal input, .fia-modal select { width: 100%; min-height: 50px; padding: 13px; border: 1px solid var(--fia-border); border-radius: 12px; background: var(--fia-soft); color: var(--fia-text); font: inherit; font-size: 16px; }
-.fia-modal #montoAbono { min-height: 64px; font-size: 25px; font-weight: 700; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
-.fia-modal input:focus, .fia-modal select:focus { outline: 2px solid #72ac88; border-color: var(--fia-primary); }
-.fia-pagar-completo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 12px; border: 1px solid #a4c6af; border-radius: 12px; background: #e6efe8; color: var(--fia-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.fia-pagar-completo strong { margin-left: auto; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fia-pagar-completo:hover:not(:disabled) { background: #d5e7da; }
-.fia-pagar-completo:disabled { opacity: .5; cursor: not-allowed; }
-.fia-modal-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; border-radius: 14px; background: var(--fia-soft); }
-.fia-modal-total strong { font-size: 21px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fia-confirmar { width: 100%; min-height: 52px; padding: 15px; }
-#mensajeAbono { font-size: 13px; line-height: 1.5; margin: 0; }
-#mensajeAbono.error { color: #b91c1c; }
-#mensajeAbono.exito { color: #166534; }
-.fia-notificacion { display: flex; align-items: center; gap: 14px; padding: 18px; margin-bottom: 20px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 14px; color: #166534; }
-.fia-notificacion i { font-size: 24px; }
-.fia-notificacion p { margin: 5px 0 0; font-size: 13px; }
-
-/* Historial: lectura compacta e independiente del listado de pendientes. */
-.fia-historial { min-width: 0; margin-top: 34px; scroll-margin-top: 84px; padding: 24px; background: white; border: 1px solid var(--fia-border); border-radius: 24px; }
-.fia-historial-header { margin-bottom: 18px; }
-.fia-historial-header h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.5px; }
-.fia-historial-header h2 i { color: var(--fia-primary); margin-right: 6px; }
-.fia-historial-header p { margin: 0; color: var(--fia-muted); font-size: 13px; }
-.fia-historial-busqueda { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.fia-historial-busqueda input { flex: 1; min-width: 130px; min-height: 46px; padding: 12px; border: 1px solid var(--fia-border); border-radius: 12px; background: var(--fia-soft); color: var(--fia-text); font: inherit; font-size: 16px; }
-.fia-historial-busqueda a { font-size: 13px; color: var(--fia-primary); }
-.fia-historial-lista { min-width: 0; overflow: hidden; }
-.fia-movimiento { display: flex; align-items: center; gap: 12px; padding: 16px 0; }
-.fia-movimiento + .fia-movimiento { border-top: 1px solid var(--fia-border); }
-.fia-movimiento-icono { width: 40px; height: 40px; border-radius: 12px; }
-.fia-movimiento-info { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 6px; }
-.fia-movimiento-info strong { font-size: 14px; overflow-wrap: anywhere; }
-.fia-movimiento-info span, .fia-movimiento-info small { font-size: 12px; color: var(--fia-muted); overflow-wrap: anywhere; }
-.fia-movimiento-monto { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; max-width: 48%; text-align: right; }
-.fia-movimiento-monto strong { color: var(--fia-primary); font-size: 18px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fia-movimiento-monto strong.corregido { color: var(--fia-muted); text-decoration: line-through; }
-.fia-paginacion { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; margin-top: 18px; color: var(--fia-muted); font-size: 13px; }
-.fia-paginacion a { color: var(--fia-primary); text-decoration: none; font-weight: 600; }
-.fia button:focus-visible, .fia a:focus-visible, .fia summary:focus-visible, .fia-historial input:focus-visible { outline: 3px solid #72ac88; outline-offset: 3px; }
-
-/* Dos espacios de trabajo en monitores amplios; apilados en los demás. */
-@media (min-width: 1550px) {
-    .fia { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); align-items: start; column-gap: 22px; }
-    .fia-header, .fia-notificacion, .fia-resumen, .fia-herramientas { grid-column: 1 / -1; }
-    .fia-clientes { grid-column: 1; }
-    .fia-historial { grid-column: 2; margin-top: 0; }
-    .fia-historial .fia-movimiento-icono { display: none; }
+.fia button { font: inherit; cursor: pointer; }
+.fia button:focus-visible, .fia input:focus-visible, .fia a:focus-visible, .fia summary:focus-visible {
+    outline: 3px solid var(--acento);
+    outline-offset: 2px;
 }
-@media (max-width: 1050px) {
-    .fia-credito { grid-template-columns: minmax(0,1fr) auto; gap: 12px; }
-    .fia-credito .fia-abonar { grid-column: 1 / -1; width: 100%; }
+.fia h2 { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--acento-oscuro); }
+
+/* ---------- Aviso de abono registrado ---------- */
+.fia__aviso {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: #ECFDF5;
+    color: #065F46;
+    animation: fia-baja .3s ease-out;
 }
-@media (max-width: 768px) {
-    .fia { padding: 16px; }
-    .fia-resumen { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
-    .fia-kpi { min-height: 120px; padding: 18px; border-radius: 18px; }
-    .fia-kpi-principal { grid-column: 1 / -1; }
-    .fia-herramientas { flex-direction: column; align-items: stretch; }
-    .fia-filtro { flex: 1; }
-    .fia-cliente-header { flex-wrap: wrap; padding: 16px; gap: 10px; }
-    .fia-cliente-saldo strong { font-size: 16px; }
-    .fia-avatar { width: 38px; height: 38px; }
-    .fia-historial { padding: 16px; }
+.fia__aviso > span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #10B981; color: #fff; font-weight: 800; }
+.fia__aviso p { margin: 2px 0 0; }
+@keyframes fia-baja { from { opacity: 0; transform: translateY(-8px); } }
+
+/* ---------- Cuánto te deben ---------- */
+.fia__resumen {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
 }
-@media (max-width: 480px) {
-    .fia-movimiento-icono { display: none; }
-    .fia-movimiento-monto strong { font-size: 16px; }
-    .fia-historial-busqueda input { min-width: 0; flex-basis: 100%; }
-    .fia-modal { padding: 20px; }
-    .fia-pagar-completo { flex-wrap: wrap; }
-    .fia-credito-estado { min-width: 0; }
+.fia__total {
+    display: grid;
+    gap: 2px;
+    padding: 22px 24px;
+    border-radius: 20px;
+    background: var(--acento-oscuro);
+    color: #fff;
 }
-@media (prefers-reduced-motion: reduce) { .fia * { transition: none !important; } }
+.fia__total span { font-size: 17px; font-weight: 600; opacity: .85; }
+.fia__total strong { font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.fia__total small { font-size: 15px; opacity: .8; }
+.fia__vencido {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 2px solid #FCA5A5;
+    border-radius: 20px;
+    background: #FEF2F2;
+    color: #991B1B;
+    text-align: left;
+}
+button.fia__vencido:hover { border-color: #DC2626; }
+.fia__vencido > span:first-child { font-size: 34px; line-height: 1; }
+.fia__vencido strong { display: block; font-size: 18px; }
+.fia__vencido small { display: block; margin-top: 2px; font-size: 15px; }
+.fia__vencido--ok { border-color: var(--borde); background: #fff; color: var(--acento-oscuro); }
+
+/* ---------- Buscar y filtrar ---------- */
+.fia__herramientas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; scroll-margin-top: 16px; }
+.fia__buscar {
+    flex: 1 1 260px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 16px;
+    border: 1px solid var(--borde);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--texto-suave);
+}
+.fia__buscar input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; color: #1F2937; }
+.fia__buscar input:focus { outline: none; }
+.fia__buscar:focus-within { outline: 3px solid var(--acento); outline-offset: 1px; }
+.fia__segmento { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--suave); border: 1px solid var(--borde); }
+.fia__segmento button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--acento-oscuro);
+    font-weight: 600;
+}
+.fia__segmento button[aria-pressed="true"] { background: var(--acento); color: #fff; }
+
+/* ---------- El cuaderno: una hoja por cliente ---------- */
+.fia__cuaderno { display: grid; gap: 12px; }
+.fia__hoja {
+    position: relative;
+    border: 1px solid var(--borde);
+    border-radius: 16px;
+    background: #fff;
+    overflow: hidden;
+}
+/* margen rojo del cuaderno */
+.fia__hoja::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 64px;
+    width: 2px;
+    background: #F4A9A0;
+    pointer-events: none;
+}
+.fia__hoja summary {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto 24px;
+    align-items: center;
+    gap: 14px 24px;
+    min-height: 76px;
+    padding: 12px 18px 12px 10px;
+    cursor: pointer;
+    list-style: none;
+}
+.fia__hoja summary::-webkit-details-marker { display: none; }
+.fia__iniciales {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--claro);
+    color: var(--acento-oscuro);
+    font-weight: 800;
+}
+.fia__quien strong { display: block; font-size: 17px; }
+.fia__quien small { color: var(--texto-suave); font-size: 14px; }
+.fia__debe { display: grid; justify-items: end; gap: 2px; }
+.fia__debe strong { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--acento-oscuro); }
+.fia__debe em { padding: 2px 8px; border-radius: 999px; background: #FEE2E2; color: #991B1B; font-style: normal; font-size: 12px; font-weight: 700; }
+.fia__flecha { width: 10px; height: 10px; border-right: 2.5px solid var(--texto-suave); border-bottom: 2.5px solid var(--texto-suave); transform: rotate(45deg); transition: transform .2s; justify-self: center; margin-top: -4px; }
+.fia__hoja[open] .fia__flecha { transform: rotate(-135deg); margin-top: 4px; }
+.fia__hoja--vencida .fia__iniciales { background: #FEE2E2; color: #991B1B; }
+
+/* renglones del cuaderno */
+.fia__renglones { list-style: none; margin: 0; padding: 0 18px 6px 84px; border-top: 1px solid #D6E2F0; }
+.fia__renglon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid #D6E2F0;
+}
+.fia__renglon:last-child { border-bottom: 0; }
+.fia__renglon-info { display: grid; gap: 3px; min-width: 0; }
+.fia__renglon-info strong { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fia__renglon-info span, .fia__renglon-info small { font-size: 15px; color: var(--texto-suave); }
+.fia__plazo { font-weight: 600; }
+.fia--mal { color: #B91C1C !important; }
+.fia--ojo { color: #B45309 !important; }
+.fia__barra { display: block; width: min(220px, 100%); height: 6px; margin-top: 4px; border-radius: 99px; background: var(--claro); overflow: hidden; }
+.fia__barra i { display: block; height: 100%; background: var(--acento); border-radius: 99px; }
+
+/* ---------- Botones ---------- */
+.fia__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--acento);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color .15s;
+}
+.fia__btn:hover:not(:disabled) { background: var(--acento-oscuro); }
+.fia__btn:disabled { background: var(--borde); cursor: not-allowed; }
+.fia__btn--sec { background: #fff; color: var(--acento-oscuro); border: 1px solid var(--borde); }
+.fia__btn--sec:hover:not(:disabled) { background: var(--suave); }
+.fia__btn--grande { width: 100%; min-height: 58px; font-size: 18px; }
+
+/* ---------- Vacío ---------- */
+.fia__vacio { padding: 36px 20px; text-align: center; border: 1px dashed var(--borde); border-radius: 18px; background: #fff; }
+.fia__vacio > span { font-size: 40px; }
+.fia__vacio h2 { margin: 8px 0 6px; }
+.fia__vacio p { margin: 0; color: var(--texto-suave); }
+
+/* ---------- Abonos recibidos ---------- */
+.fia__historial { margin-top: 36px; padding: 22px; border: 1px solid var(--borde); border-radius: 20px; background: #fff; scroll-margin-top: 16px; }
+.fia__historial-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.fia__historial-buscar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fia__historial-buscar input { min-height: 48px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 12px; font: inherit; background: var(--suave); }
+.fia__historial-buscar a { color: var(--acento); font-weight: 600; }
+.fia__abonos { list-style: none; margin: 0; padding: 0; }
+.fia__abonos li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.fia__abonos li:last-child { border-bottom: 0; }
+.fia__abono-medio { font-size: 24px; text-align: center; }
+.fia__abono-info strong { display: block; }
+.fia__abono-info small { color: var(--texto-suave); font-size: 14px; }
+.fia__abono-monto { display: grid; justify-items: end; }
+.fia__abono-monto strong { font-weight: 800; font-variant-numeric: tabular-nums; color: #047857; }
+.fia__abono-monto small { color: #B45309; font-weight: 600; font-size: 13px; }
+.fia__abono--corregido .fia__abono-monto strong { color: var(--texto-suave); text-decoration: line-through; }
+.fia__abonos-vacio { display: block !important; color: var(--texto-suave); text-align: center; padding: 18px 0 !important; }
+.fia__paginas { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.fia__paginas a { display: inline-flex; align-items: center; min-height: 44px; color: var(--acento); font-weight: 700; text-decoration: none; }
+.fia__paginas span { color: var(--texto-suave); }
+
+/* ---------- Ventana de abono ---------- */
+.fia__modal {
+    width: min(460px, calc(100% - 24px));
+    margin: auto;
+    inset: 0;
+    max-height: calc(100vh - 24px);
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    font-family: Inter, Arial, sans-serif;
+}
+.fia__modal::backdrop { background: hsla(var(--h), 40%, 12%, .55); }
+.fia__modal[open] { animation: fia-sube .25s ease-out; }
+@keyframes fia-sube { from { opacity: 0; transform: translateY(14px); } }
+.fia__modal form { display: grid; gap: 4px; padding: 22px; }
+.fia__modal-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.fia__modal-cab h2 { font-size: 1.25rem; }
+.fia__modal-cab p { margin: 4px 0 0; color: var(--texto-suave); }
+.fia__modal-cab p strong { color: #1F2937; font-variant-numeric: tabular-nums; }
+.fia__cerrar { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 12px; background: var(--suave); color: var(--acento-oscuro); font-size: 18px; cursor: pointer; }
+.fia__sin-caja { margin-bottom: 10px; padding: 12px 14px; border-radius: 14px; background: #FFFBEB; color: #92400E; }
+.fia__sin-caja p { margin: 4px 0 0; }
+.fia__sin-caja a { color: #92400E; font-weight: 700; }
+.fia__etiqueta { display: block; margin: 12px 0 6px; font-weight: 700; color: var(--acento-oscuro); }
+.fia__dinero { display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 0 16px; border: 2px solid var(--borde); border-radius: 14px; background: #fff; }
+.fia__dinero:focus-within { border-color: var(--acento); }
+.fia__dinero span { font-size: 22px; font-weight: 800; color: var(--texto-suave); }
+.fia__dinero input { flex: 1; width: 100%; min-width: 0; border: 0; background: transparent; font: 800 26px Inter, Arial, sans-serif; font-variant-numeric: tabular-nums; color: #1F2937; }
+.fia__dinero input:focus { outline: none; }
+.fia__rapidos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.fia__rapidos button {
+    min-height: 46px;
+    padding: 0 14px;
+    border: 2px solid var(--borde);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--acento-oscuro);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.fia__rapidos button:hover:not(:disabled) { border-color: var(--acento); }
+.fia__medios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fia__medios button {
+    min-height: 52px;
+    padding: 0 6px;
+    border: 2px solid var(--borde);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--acento-oscuro);
+    font-weight: 600;
+    font-size: 15px;
+}
+.fia__medios button[aria-pressed="true"] { border-color: var(--acento); background: var(--acento); color: #fff; }
+.fia__queda { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 6px; padding: 14px 16px; border-radius: 14px; background: var(--suave); }
+.fia__queda span { font-weight: 600; color: var(--acento-oscuro); }
+.fia__queda strong { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--acento-oscuro); }
+.fia__queda--cero { background: #ECFDF5; }
+.fia__queda--cero span, .fia__queda--cero strong { color: #047857; }
+.fia__mensaje { margin: 6px 0; padding: 10px 14px; border-radius: 12px; font-weight: 600; }
+.fia__mensaje--error { background: #FEF2F2; color: #B91C1C; }
+.fia__modal .fia__btn--grande { margin-top: 10px; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 680px) {
+    .fia__resumen { grid-template-columns: 1fr; }
+    .fia__hoja::before { left: 54px; }
+    .fia__hoja summary { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px 14px; padding-left: 8px; }
+    .fia__iniciales { width: 36px; height: 36px; font-size: 14px; }
+    .fia__flecha { display: none; }
+    .fia__renglones { padding-left: 66px; padding-right: 12px; }
+    .fia__renglon { flex-direction: column; align-items: stretch; }
+    .fia__renglon .fia__btn { width: 100%; }
+    .fia__medios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fia *, .fia__modal { animation: none !important; transition: none !important; }
+}

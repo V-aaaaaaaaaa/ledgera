@@ -60,9 +60,13 @@ class VentaController extends Controller
                 'plazo_credito_dias'
             ]);
 
+        // Para avisar desde el inicio si la caja está cerrada (en vez de fallar al cobrar)
+        $cajaAbierta = (bool) app(CajaService::class)->abierta($actor);
+
         return view('operativo.ventas', compact(
             'catalogo',
-            'clientes'
+            'clientes',
+            'cajaAbierta'
         ));
     }
 

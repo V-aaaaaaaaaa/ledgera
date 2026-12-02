@@ -1,10 +1,10 @@
 /* LEDGERA — Experience V2: entrada de mercancía */
 
 .rp-modal.rp-guided {
-    --flow-brand: #124A36;
-    --flow-muted: #63736A;
-    --flow-border: #E1E7E2;
-    --flow-soft: #F3F5F2;
+    --flow-brand: var(--acento);
+    --flow-muted: var(--texto-suave);
+    --flow-border: var(--borde);
+    --flow-soft: var(--suave);
 
     width: min(1120px, 96vw);
 }
@@ -40,7 +40,7 @@
 }
 
 .rp-progress-item.is-current {
-    background: #E8F1EA;
+    background: var(--claro);
     color: var(--flow-brand);
 }
 
@@ -50,7 +50,7 @@
 }
 
 .rp-progress-item.is-complete .rp-progress-number {
-    background: #DCECE0;
+    background: var(--borde);
     color: var(--flow-brand);
 }
 
@@ -78,7 +78,7 @@
 }
 
 .rp-guided .rp-quality {
-    background: #F4F7F4;
+    background: var(--suave);
     border-radius: 16px;
 }
 
