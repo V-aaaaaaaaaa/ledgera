@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use App\Models\Auditoria;
 use App\Services\CajaService;
+use App\Support\Cifrado;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
@@ -45,7 +46,9 @@ class FiadoController extends Controller
             )
             ->orderBy('c.nombre_completo')
             ->orderBy('s.fecha_vencimiento')
-            ->get();
+            ->get()
+            // El teléfono está cifrado con AES-256 en la BD (Ley 1581)
+            ->each(fn ($c) => $c->telefono = Cifrado::descifrar($c->telefono));
 
 // =====================================================
 // HISTORIAL DE ABONOS

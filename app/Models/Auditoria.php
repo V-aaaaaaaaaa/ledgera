@@ -63,6 +63,8 @@ class Auditoria extends Model
         'TIPO_CREADO' => 'Registró un tipo de producto',
         'PRESENTACION_CREADA' => 'Registró una presentación de producto',
         'AJUSTE_INVENTARIO' => 'Ajustó el inventario',
+        'VENTA_REGISTRADA' => 'Registró una venta',
+        'ABONO_REGISTRADO' => 'Registró un abono de fiado',
         'PRECIO_ACTUALIZADO' => 'Cambió un precio de venta',
         'CIERRE_PUESTO' => 'Hizo el cierre del puesto',
         'EXPORTACION_GENERADA' => 'Descargó un reporte',

@@ -34,7 +34,8 @@ class ActividadNegocioController extends Controller
 
     // Estas acciones de auditoría ya salen desde su propia tabla (no se repiten)
     private const ACCIONES_REPETIDAS = ['CAJA_ABIERTA', 'CAJA_CERRADA', 'EGRESO_REGISTRADO', 'CIERRE_PUESTO', 'AJUSTE_INVENTARIO',
-        'AJUSTE_CIERRE_SOLICITADO', 'AJUSTE_CIERRE_APROBADO', 'AJUSTE_CIERRE_RECHAZADO'];
+        'AJUSTE_CIERRE_SOLICITADO', 'AJUSTE_CIERRE_APROBADO', 'AJUSTE_CIERRE_RECHAZADO',
+        'VENTA_REGISTRADA', 'ABONO_REGISTRADO'];
 
     // Acciones de la auditoría que se muestran como "Ingreso" (entradas al sistema)
     private const ACCIONES_INGRESO = ['INGRESO', 'LOGIN_FALLIDO', 'LOGIN_RECHAZADO', 'CUENTA_BLOQUEADA'];
