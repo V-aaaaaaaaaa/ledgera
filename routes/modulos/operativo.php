@@ -94,6 +94,10 @@ Route::prefix('egresos')->name('egresos.')->group(function () {
 // CIERRE DE CAJA — RF-015
 // =====================================================
 
+// =====================================================
+// CIERRE DE CAJA — RF-015
+// =====================================================
+
 Route::prefix('cierre-caja')->name('cierre.')->group(function () {
 
     Route::get('/', [CierreCajaController::class, 'index'])
@@ -105,18 +109,26 @@ Route::prefix('cierre-caja')->name('cierre.')->group(function () {
     Route::post('/', [CierreCajaController::class, 'cerrar'])
         ->name('cerrar');
 
-    // Cierre del puesto: cualquiera del puesto, cuando todas las cajas estén cerradas
-    Route::get('/puesto', [CierrePuestoController::class, 'estado'])
-        ->name('puesto.estado');
+    // Operaciones exclusivas del Dueño.
+    Route::middleware('rol:Dueno')->group(function () {
 
-    Route::post('/puesto', [CierrePuestoController::class, 'cerrar'])
-        ->name('puesto.cerrar');
+        Route::get('/puesto', [CierrePuestoController::class, 'estado'])
+            ->name('puesto.estado');
 
-    Route::put('/umbral', [CierreCajaController::class, 'cambiarUmbral'])
-        ->middleware('rol:Dueno')
-        ->name('umbral');
+        Route::post('/puesto', [CierrePuestoController::class, 'cerrar'])
+            ->name('puesto.cerrar');
+
+        Route::get('/puesto/resumen', [
+            \App\Http\Controllers\CierreConsultaController::class,
+            'resumen'
+        ])->name('puesto.resumen');
+
+        Route::put('/umbral', [CierreCajaController::class, 'cambiarUmbral'])
+            ->name('umbral');
+
+    });
+
 });
-
 // =====================================================
 // PROVEEDORES
 // =====================================================
@@ -243,6 +255,7 @@ Route::post('/inventario/ajustes', [AjusteInventarioController::class, 'store'])
     ->name('inventario.ajuste');
 
 Route::prefix('entradas-mercancia')
+    ->middleware('poder:gestionar_productos')
     ->name('entradas.')
     ->group(function () {
 

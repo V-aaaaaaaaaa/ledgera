@@ -1,0 +1,30 @@
+/* LEDGERA Experience — extensión del cierre existente, sin alterar sus estados. */
+.cierre .control-panel { background:#fff; border:1px solid #e1e7e2; border-radius:24px; padding:clamp(18px,3vw,28px); margin-bottom:24px; color:#182c23; }
+.cierre .control-panel[hidden], .cierre #controlResultados[hidden] { display:none!important; }
+.control-etiqueta { color:#63736a; font-size:11px; letter-spacing:1.5px; font-weight:700; text-transform:uppercase; margin-bottom:8px; }
+.control-panel h2 { margin:0 0 8px; font-size:clamp(22px,3vw,30px); letter-spacing:-.8px; }
+.control-ayuda { font-size:13px; color:#63736a; line-height:1.5; margin:0 0 18px; }
+.control-filtros { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:12px; align-items:end; margin-bottom:18px; }
+.control-filtros label { display:grid; gap:7px; font-size:13px; font-weight:600; min-width:0; }
+.control-filtros input,.control-filtros select { width:100%; min-width:0; min-height:46px; padding:9px 12px; border:1px solid #dce5de; border-radius:12px; font:inherit; color:#182c23; background:#f5f8f5; }
+.control-filtros button { margin:0; width:auto; min-height:46px; padding:0 20px; background:#124a36; }
+.control-total { background:#124a36; color:white; border-radius:18px; padding:22px; display:grid; gap:8px; }
+.control-total span { color:#d0e8d8; font-size:12px; }
+.control-total strong { font-size:clamp(26px,4vw,39px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; letter-spacing:-1px; }
+.control-medios { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px; }
+.control-medios div { padding:16px; background:#f0f5f1; border-radius:14px; min-width:0; display:grid; gap:8px; }
+.control-medios span { font-size:12px; color:#63736a; }
+.control-medios strong { color:#124a36; font-size:clamp(16px,2vw,24px); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.control-lista-cab { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:22px 0 10px; font-size:14px; }
+.control-lista-cab small,.control-jornada small { color:#63736a; }
+.control-jornadas { display:grid; gap:10px; max-height:440px; overflow:auto; }
+.control-jornada { border:1px solid #e1e7e2; border-radius:15px; padding:16px; }
+.control-jornada-cab { display:flex; justify-content:space-between; align-items:start; gap:10px; margin-bottom:14px; }
+.control-jornada-cab div { display:grid; gap:5px; min-width:0; overflow-wrap:anywhere; }
+.control-abierta,.control-cerrada { border-radius:999px; padding:5px 9px; font-weight:600; font-size:11px; white-space:nowrap; }
+.control-abierta { background:#fff0d8; color:#875300; }.control-cerrada { background:#e6f1e8; color:#176b50; }
+.control-jornada dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0; }
+.control-jornada dt { font-size:11px; color:#63736a; }.control-jornada dd { margin:5px 0 0; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.control-vacio,#controlMensaje { font-size:13px; color:#63736a; }
+#cierrePuesto .cpu__ayuda { line-height:1.6; }
+@media(max-width:650px){.control-filtros{grid-template-columns:1fr 1fr}.control-filtros button{grid-column:1/-1;width:100%}.control-medios{grid-template-columns:1fr}.control-medios div{display:flex;justify-content:space-between;align-items:center;gap:12px}.control-jornada dl{grid-template-columns:repeat(2,minmax(0,1fr))}}

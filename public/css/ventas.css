@@ -94,3 +94,61 @@
 @media (max-width: 700px) { .ven-cobro-grid { grid-template-columns: 1fr; gap: 8px; } }
 @media (max-width: 480px) { .ventas { padding: 16px; } .ven-flujo { padding: 14px; } .ven-etapas { gap: 6px; } .ven-etapas li { flex-direction: column; font-size: 11px; gap: 6px; } .ven-campos { gap: 10px; } .ven-pago-rapido { gap: 6px; } .ven-ticket { padding: 16px; } .ven-cambio { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .ventas * { transition: none !important; } }
+
+/* V2 — elección directa, sin menús desplegables obligatorios. */
+.ventas { width: 100%; padding: clamp(16px, 3vw, 36px); }
+.ventas .ven-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); gap: 20px; }
+.ventas .ven-flujo { padding: 14px 18px; margin-bottom: 18px; }
+.ventas .ven-etapas li { padding-bottom: 8px; }
+.ventas .ven-guia { padding-top: 8px; }
+.ventas .ven-panel { padding: clamp(16px, 2.4vw, 24px); }
+.ventas .ven-panel h2 { margin: 6px 0 16px; }
+.ventas .ven-selector { position: relative; margin-bottom: 16px; }
+.ventas .ven-selector label { font-size: 14px; margin: 8px 0; }
+.ventas .ven-selector .ven-choices[hidden] { display: none !important; }
+/* Los selectores nativos conservan el estado, los eventos y la validación. */
+.ventas.ven-enhanced .ven-selector select {
+    position: absolute; width: 1px; height: 1px; min-height: 0;
+    padding: 0; margin: 0; border: 0; overflow: hidden;
+    clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap;
+}
+.ventas .ven-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(min(128px,100%),1fr));
+    gap: 9px;
+}
+.ventas #venCardsProducto { max-height: 252px; overflow-y: auto; padding: 3px; margin: -3px; scrollbar-width: thin; }
+.ventas .ven-choice {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-height: 62px; min-width: 0; padding: 12px 17px; border: 1px solid #D5E1D8;
+    border-radius: 14px; background: #F6F8F6; color: #182C23;
+    font: inherit; font-size: 15px; font-weight: 650; text-align: center;
+    overflow-wrap: anywhere; cursor: pointer;
+    transition: background .15s, border-color .15s, transform .15s;
+}
+.ventas #venCardsProducto .ven-choice { min-height: 74px; }
+.ventas .ven-choice[aria-pressed="true"] { background: #E3EFE5; border-color: #124A36; box-shadow: inset 0 0 0 1px #124A36; color: #124A36; }
+.ventas .ven-choice[aria-pressed="true"]::after { content: '✓'; position: absolute; top: 3px; right: 7px; font-size: 12px; color: #124A36; }
+.ventas .ven-choice:hover:not(:disabled) { border-color: #80A990; background: #E8F1EA; }
+.ventas .ven-choice:active:not(:disabled) { transform: scale(.98); }
+.ventas .ven-choice:disabled { opacity: .55; cursor: not-allowed; }
+.ventas .ven-choices-empty { margin: 8px 0; padding: 14px; background: #F3F6F3; color: #586B60; border-radius: 12px; font-size: 14px; }
+.ventas .ven-stock { display: flex; align-items: center; gap: 10px; line-height: 1.5; font-weight: 600; }
+.ventas .ven-stock::before { content: '✓'; font-size: 19px; flex-shrink: 0; }
+.ventas .ven-stock.alerta, .ventas .ven-stock.bajo, .ventas .ven-stock.agotado { color: #A52D2D; background: #FDECEC; border: 1px solid #F2D5D5; }
+.ventas .ven-stock.alerta::before, .ventas .ven-stock.bajo::before, .ventas .ven-stock.agotado::before { content: '🌡'; font-size: 19px; }
+.ventas .ven-campos > div { min-width: 0; }
+.ventas #cantidad, .ventas #precio { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ventas .ven-subtotal { margin: 16px 0 12px; padding-top: 12px; }
+.ventas .ven-ticket { background: linear-gradient(125deg,#124A36,#246A4E); }
+.ventas .ven-pago-rapido button:focus-visible { outline: 3px solid #72AC88; outline-offset: 2px; }
+.ventas .ven-pago-rapido button:active { transform: scale(.98); }
+@media (max-width: 1000px) { .ventas .ven-grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 480px) { .ventas .ven-choice-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .ventas .ven-choice { min-height: 58px; } }
+@media (prefers-reduced-motion: reduce) { .ventas .ven-choice, .ventas .ven-pago-rapido button { transition: none; } .ventas .ven-choice:active, .ventas .ven-pago-rapido button:active { transform: none; } }
+
+/* El estado del producto se actualiza junto con la selección. */
+.ventas .ven-stock:not(.alerta):not(.bajo):not(.agotado) { border: 1px solid #D1E7D8; }
+.ventas .ven-stock.agotado::before { content: "!"; }
+.ventas #precioSugerido:not(:empty) { color: #124A36; font-weight: 600; }
+.ventas #venDetalleProducto { min-width: 0; }

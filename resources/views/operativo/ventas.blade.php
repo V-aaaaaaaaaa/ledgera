@@ -14,7 +14,7 @@
         <div>
             <span class="ven-kicker">ESPACIO COMERCIAL</span>
             <h1>Nueva venta</h1>
-            <p>Agrega, revisa y cobra. Así de simple.</p>
+            <p>Elige los productos y cobra en pocos pasos.</p>
         </div>
     </header>
 
@@ -32,22 +32,29 @@
 
     <div class="ven-grid">
         <section class="ven-panel ven-producto">
-            <span class="ven-kicker">01 / PRODUCTOS</span>
-            <h2><i class="fas fa-box"></i> Agregar producto</h2>
+            <span class="ven-kicker">PRODUCTOS</span>
+            <h2><i class="fas fa-box"></i> Elige un producto</h2>
             <form id="formVenta">
-                <label for="producto">Producto</label>
-                <select id="producto" required></select>
-                <div class="ven-campos">
-                    <div>
-                        <label for="tipo">Tipo</label>
-                        <select id="tipo" required disabled></select>
-                    </div>
-                    <div>
-                        <label for="unidad">Unidad comercial</label>
-                        <select id="unidad" required disabled></select>
+                <div class="ven-selector" id="venSelectorProducto">
+                    <label for="producto">¿Qué producto?</label>
+                    <select id="producto" required></select>
+                    <div class="ven-choices" id="venProductos" hidden>
+                        <div class="ven-choice-grid" id="venCardsProducto" role="group" aria-label="Productos disponibles"></div>
+                        <p id="venSinProductos" class="ven-choices-empty" hidden>No hay productos disponibles para vender.</p>
                     </div>
                 </div>
-                <div class="ven-stock" id="stock">Selecciona un producto y su unidad.</div>
+                <div class="ven-selector" id="venSelectorTipo">
+                    <label for="tipo">¿Qué tipo?</label>
+                    <select id="tipo" required disabled></select>
+                    <div class="ven-choices ven-choice-grid" id="venCardsTipo" role="group" aria-label="Tipos del producto" hidden></div>
+                </div>
+                <div class="ven-selector" id="venSelectorUnidad">
+                    <label for="unidad">¿En qué unidad?</label>
+                    <select id="unidad" required disabled></select>
+                    <div class="ven-choices ven-choice-grid" id="venCardsUnidad" role="group" aria-label="Unidades comerciales" hidden></div>
+                </div>
+                <div id="venDetalleProducto">
+                <div class="ven-stock" id="stock" role="status">Selecciona un producto y su unidad.</div>
                 <div class="ven-campos">
                     <div>
                         <label for="cantidad">Cantidad</label>
@@ -55,10 +62,11 @@
                     </div>
                     <div>
                         <label for="precio">Precio unitario</label>
-                        <input type="text" id="precio" inputmode="decimal" autocomplete="off" placeholder="0" required>
+                        <input type="text" id="precio" inputmode="decimal" autocomplete="off" placeholder="0,00" required>
                     </div>
                 </div>
                 <small id="precioSugerido"></small>
+                </div>
                 <div class="ven-subtotal"><span>Subtotal</span><strong id="subtotal">$0</strong></div>
                 <p id="mensajeVenta" role="alert" hidden></p>
                 <button type="submit" class="ven-btn" id="agregar" disabled><i class="fas fa-plus"></i> Agregar producto</button>
@@ -66,9 +74,9 @@
         </section>
 
         <section class="ven-panel ven-carrito">
-            <span class="ven-kicker">02 / REVISAR</span>
+            <span class="ven-kicker">RESUMEN</span>
             <h2><i class="fas fa-shopping-cart"></i> Tu venta</h2>
-            <p id="contador">0 líneas agregadas</p>
+            <p id="contador">0 productos agregados</p>
             <div id="carrito"></div>
             <div class="ven-vacio" id="carritoVacio">
                 <i class="fas fa-shopping-basket"></i>
@@ -82,7 +90,7 @@
     </div>
 
     <section class="ven-panel ven-checkout" id="panelPago" hidden>
-        <span class="ven-kicker">03 / COBRAR</span>
+        <span class="ven-kicker">PAGO</span>
         <h2>¿Cómo paga el cliente?</h2>
         <div class="ven-pago-rapido">
             <button type="button" data-pago="efectivo"><i class="fas fa-money-bill"></i> Todo en efectivo</button>
@@ -92,14 +100,14 @@
         <div class="ven-cobro-grid">
             <div class="ven-cobro-campos">
                 <label for="efectivo">Efectivo ($)</label>
-                <input type="text" id="efectivo" inputmode="decimal" autocomplete="off" value="0">
+                <input type="text" id="efectivo" inputmode="decimal" autocomplete="off" placeholder="0,00">
                 <div id="bloqueCambio" hidden>
                     <label for="efectivoRecibido">Efectivo recibido del cliente (opcional)</label>
                     <input type="text" id="efectivoRecibido" inputmode="decimal" autocomplete="off" placeholder="0">
                     <div class="ven-cambio"><span id="textoCambio">Cambio a entregar</span><strong id="valorCambio">$0</strong></div>
                 </div>
                 <label for="digital">Digital ($)</label>
-                <input type="text" id="digital" inputmode="decimal" autocomplete="off" value="0">
+                <input type="text" id="digital" inputmode="decimal" autocomplete="off" placeholder="0,00">
                 <div id="bloqueDigital" hidden>
                     <label for="medioDigital">Medio digital</label>
                     <select id="medioDigital">
@@ -110,7 +118,7 @@
                     </select>
                 </div>
                 <label for="credito">Fiado ($)</label>
-                <input type="text" id="credito" inputmode="decimal" autocomplete="off" value="0">
+                <input type="text" id="credito" inputmode="decimal" autocomplete="off" placeholder="0,00">
             </div>
             <div class="ven-cobro-detalle">
                 <label for="cliente" id="labelCliente">Cliente (opcional)</label>
@@ -142,6 +150,5 @@
     <script>
         window.catalogoVentas = {{ \Illuminate\Support\Js::from($catalogo) }};
     </script>
-    <script src="{{ asset('js/ventas.js') }}"></script>
-    <script src="{{ asset('js/ventas-experience.js') }}?v={{ filemtime(public_path('js/ventas-experience.js')) }}" defer></script>
+    <script src="{{ asset('js/ventas.js') }}?v={{ filemtime(public_path('js/ventas.js')) }}"></script>
 @endpush
