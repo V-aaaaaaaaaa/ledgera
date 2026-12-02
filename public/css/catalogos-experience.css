@@ -226,3 +226,16 @@ body.tema-inventario .op-shell .cat-workspace .cat-heading > .cat-primary.cat-lo
 @media(max-width: 560px) {
     .cat-workspace[data-kind="inventory"][data-tab="inventario"] .cat-stock > strong { font-size: 21px; }
 }
+
+/* Selector visual de productos: mismo lenguaje de interacción de Ventas. */
+.cat-workspace .cat-product-picker { flex: 1 0 100%; min-width: 0; display: grid; gap: 10px; padding: 5px 2px 12px; }
+.cat-workspace .cat-picker-label { font-size: 13px; font-weight: 650; color: #182c23; }
+.cat-workspace .cat-picker-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 9px; }
+.cat-workspace .cat-product-choice { display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 12px; background: #f6f8f6; color: #182c23; border: 1px solid #dfe7e0; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; transition: background .15s ease, border-color .15s ease; }
+.cat-workspace .cat-product-choice i { flex-shrink: 0; color: #42765b; font-size: 16px; }
+.cat-workspace .cat-product-choice:hover { background: #edf3ee; border-color: #a6c1ae; }
+.cat-workspace .cat-product-choice.is-selected { background: #e1eee4; border-color: #124a36; box-shadow: inset 0 0 0 1px #124a36; color: #124a36; }
+.cat-workspace .cat-product-choice:focus-visible { outline: 2px solid #124a36; outline-offset: 3px; }
+.cat-workspace[data-kind="inventory"][data-tab="inventario"] .cat-stock > strong { font-size: 16px; line-height: 1.4; font-weight: 650; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
+.cat-workspace[data-kind="inventory"] .cat-stock .cat-stock-warning { font-size: 10px; padding: 3px 6px; }
+.cat-workspace[data-kind="inventory"] .cat-stock .cat-stock-warning i { font-size: 11px; }
