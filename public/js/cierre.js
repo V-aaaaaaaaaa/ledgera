@@ -43,6 +43,24 @@
     if (!r.abierta) { mostrar('sinCaja', true); mostrar('conCaja', false); return; }
 
     const c = r.cuentas;
+    const monedaResumen = n => Number(n).toLocaleString('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    });
+
+    const totalVentas =
+      Number(c.ventas_efectivo) +
+      Number(c.ventas_digital) +
+      Number(c.ventas_credito);
+
+    $('miTotalVentas').textContent = monedaResumen(totalVentas);
+    $('miVentasEfectivo').textContent = monedaResumen(c.ventas_efectivo);
+    $('miVentasDigital').textContent = monedaResumen(c.ventas_digital);
+    $('miVentasFiado').textContent = monedaResumen(c.ventas_credito);
+
+    mostrar('resumenMiCaja', true);
     const j = r.jornada;
     $('infoJornada').textContent = `Jornada abierta el ${j.fecha} a las ${j.hora}` + (j.abierta_por ? ` por ${j.abierta_por}` : '');
     $('cInicial').textContent = pesos(c.efectivo_inicial);

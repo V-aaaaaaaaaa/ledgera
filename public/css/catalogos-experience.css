@@ -1,0 +1,241 @@
+/* LEDGERA Experience V2 — Inventario y clientes.
+   Capa visual sobre los controles y estados del catálogo existente. */
+body.tema-inventario .op-shell {
+    --cat-brand: #124a36;
+    --cat-brand-hover: #1b6048;
+    --cat-ink: #182c23;
+    --cat-muted: #63736a;
+    --cat-line: #e1e7e2;
+    --cat-soft: #f3f5f2;
+    --cat-tint: #e4eee6;
+    --cat-white: #fff;
+    --cat-radius: 22px;
+    --cat-shadow: 0 8px 30px rgba(18, 74, 54, .05);
+    font-family: -apple-system, BlinkMacSystemFont, Inter, 'Segoe UI', sans-serif;
+}
+body.tema-inventario .op-shell .op-content { background: var(--cat-soft); }
+/* Header: una referencia discreta, sin duplicar el protagonismo del menú. */
+.op-shell .cat-header {
+    min-height: 58px;
+    padding: 12px clamp(18px, 4vw, 48px);
+    background: var(--cat-soft);
+    color: var(--cat-muted);
+    border-bottom: 1px solid var(--cat-line);
+}
+.op-shell .cat-header .cat-back,
+.op-shell .cat-header .cat-user { color: var(--cat-muted); font-size: 13px; }
+.op-shell .cat-header .cat-back { display: inline-flex; align-items: center; min-height: 36px; }
+.op-shell .cat-header .cat-user i { font-size: 20px; }
+.op-shell .cat-main.cat-workspace {
+    max-width: 1440px;
+    padding: clamp(20px, 4vw, 48px);
+    color: var(--cat-ink);
+}
+.cat-workspace .cat-heading { align-items: center; gap: 24px; margin: 0 0 28px; }
+.cat-workspace .cat-heading > div { min-width: 0; }
+.cat-workspace .cat-heading small {
+    color: var(--cat-brand); font-size: 10px; letter-spacing: 1.7px; font-weight: 700; text-transform: uppercase;
+}
+.cat-workspace .cat-heading h1 { color: var(--cat-ink); font-size: clamp(30px, 4vw, 46px); letter-spacing: -1.7px; line-height: 1.12; margin: 10px 0; }
+.cat-workspace .cat-heading p { color: var(--cat-muted); font-size: 14px; line-height: 1.5; }
+body.tema-inventario .op-shell .cat-workspace .cat-heading > .cat-primary { flex: 0 0 auto; min-height: 50px; padding: 14px 20px; }
+/* Segmented navigation. The current route is the source of truth. */
+.cat-workspace .cat-nav { display: inline-flex; align-items: stretch; flex-wrap: wrap; gap: 4px; padding: 5px; background: #e6ebe6; border: 1px solid #e0e6e0; border-radius: 15px; margin-bottom: 26px; }
+.cat-workspace .cat-nav a { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 18px; background: transparent; border: 1px solid transparent; color: #43564a; border-radius: 11px; font-size: 13px; font-weight: 600; transition: background .18s ease, color .18s ease; }
+.cat-workspace .cat-nav a:hover { background: #f5f7f5; color: var(--cat-brand); }
+.cat-workspace .cat-nav a.selected { background: white; border-color: #dce4dc; color: var(--cat-brand); box-shadow: 0 2px 5px #124a360d; }
+.cat-workspace .cat-nav a i { font-size: 14px; }
+/* Indicators — never manufacture stock or financial totals. */
+.cat-workspace .cat-stats { grid-template-columns: 1.2fr 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+.cat-workspace .cat-stats article { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 136px; padding: 22px; background: white; border: 1px solid var(--cat-line); border-radius: var(--cat-radius); box-shadow: var(--cat-shadow); }
+.cat-workspace .cat-stats article:first-child { background: radial-gradient(ellipse at top right,#286a50,transparent 75%),var(--cat-brand); border-color: var(--cat-brand); color: white; }
+.cat-workspace .cat-stats span { color: var(--cat-muted); font-size: 13px; margin: 0; font-weight: 500; }
+.cat-workspace .cat-stats strong { color: var(--cat-ink); font-size: clamp(25px, 3vw, 38px); font-weight: 700; letter-spacing: -1.1px; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+.cat-workspace .cat-stats article:first-child span { color: #d6e8da; }
+.cat-workspace .cat-stats article:first-child strong { color: white; }
+.cat-workspace .cat-list-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.cat-workspace .cat-list-heading h2 { font-size: 21px; letter-spacing: -.6px; margin: 0; }
+.cat-workspace .cat-list-heading small { color: var(--cat-muted); font-size: 12px; }
+/* Search: existing GET form remains intact. */
+.cat-workspace .cat-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; border: 1px solid var(--cat-line); border-radius: 16px; background: white; margin: 0 0 14px; }
+.cat-workspace .cat-search { flex: 1 1 230px; min-width: 0; display: flex; align-items: center; gap: 10px; border: 1px solid var(--cat-line); border-radius: 11px; background: #f6f8f6; padding: 0 12px; }
+.cat-workspace .cat-search > i { color: var(--cat-muted); }
+.cat-workspace .cat-search input { min-width: 0; width: 100%; background: transparent; border: 0; outline: none; padding: 12px 0; min-height: 44px; color: var(--cat-ink); font: inherit; font-size: 14px; }
+.cat-workspace .cat-search input:focus { outline: none; }
+.cat-workspace .cat-search:focus-within { outline: 2px solid #6fa58a; outline-offset: 1px; border-color: var(--cat-brand); }
+.cat-workspace .cat-search kbd { border: 1px solid #d9e1da; padding: 3px 7px; border-radius: 6px; color: var(--cat-muted); font-family: inherit; font-size: 12px; background: white; }
+.cat-workspace .cat-filters select { min-height: 46px; max-width: 100%; padding: 10px 13px; color: var(--cat-ink); background: #f6f8f6; border: 1px solid var(--cat-line); border-radius: 11px; font: inherit; font-size: 13px; }
+/* Shared action hierarchy. Scoped to catalog views and their native dialogs. */
+body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) :is(.cat-primary,.cat-secondary) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 15px; border-radius: 11px; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.4; text-decoration: none; cursor: pointer; transition: background .18s ease, transform .18s ease;
+}
+body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) .cat-primary { background: var(--cat-brand); border: 1px solid var(--cat-brand); color: white; }
+body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) .cat-primary:hover:not(:disabled) { background: var(--cat-brand-hover); border-color: var(--cat-brand-hover); }
+body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) .cat-secondary { background: white; border: 1px solid var(--cat-line); color: var(--cat-brand); }
+body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) .cat-secondary:hover:not(:disabled) { background: var(--cat-tint); }
+body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) button:disabled { opacity: .55; cursor: not-allowed; }
+body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) :is(button,a,summary):focus-visible { outline: 2px solid #41845e; outline-offset: 3px; }
+/* Data: compact scan lines, visible numeric columns, stock alert only when necessary. */
+.cat-workspace .cat-table-wrapper { border: 1px solid var(--cat-line); background: white; border-radius: 18px; box-shadow: var(--cat-shadow); overflow-x: auto; }
+.cat-workspace .cat-table { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--cat-ink); font-size: 13px; }
+.cat-workspace[data-kind="inventory"][data-tab="inventario"] > .cat-table-wrapper > .cat-table { min-width: 790px; }
+.cat-workspace[data-kind="inventory"][data-tab="entradas"] > .cat-table-wrapper > .cat-table { min-width: 950px; }
+.cat-workspace .cat-table th { padding: 14px; background: #f3f6f3; border-bottom: 1px solid var(--cat-line); color: #52635a; font-size: 11px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; }
+.cat-workspace .cat-table td { padding: 14px; border-bottom: 1px solid #edf0ed; line-height: 1.5; vertical-align: middle; }
+.cat-workspace .cat-table tbody tr:nth-child(odd) { background: white; }
+.cat-workspace .cat-table tbody tr:hover { background: #f8faf8; }
+.cat-workspace .cat-table tbody tr:last-child > td { border-bottom: 0; }
+.cat-workspace .cat-table td:first-child { font-weight: 600; }
+.cat-workspace .cat-table td small { font-size: 11px; color: var(--cat-muted); }
+.cat-workspace .cat-money { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cat-workspace .cat-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 11px; line-height: 1.3; border-radius: 8px; white-space: nowrap; font-weight: 600; }
+.cat-workspace .cat-badge.active { background: #e6f1e8; color: #20573d; }
+.cat-workspace .cat-badge.inactive { background: #edf0ed; color: #52635a; }
+.cat-workspace .cat-badge[data-pay="Pendiente"] { color: #865515; background: #fff2d9; }
+.cat-workspace .cat-badge[data-pay="Parcial"] { color: #245c83; background: #e8f0f8; }
+.cat-workspace .cat-stock { font-variant-numeric: tabular-nums; min-width: 86px; }
+.cat-workspace .cat-stock > strong { font-size: 19px; letter-spacing: -.5px; color: var(--cat-ink); }
+.cat-workspace .cat-stock.is-low > strong { color: #92560b; }
+.cat-workspace .cat-stock.is-empty > strong { color: #a43737; }
+.cat-workspace .cat-stock .cat-stock-warning { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 3px 7px; border-radius: 6px; background: #fff2d9; color: #865515; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.cat-workspace .cat-stock.is-empty .cat-stock-warning { background: #fbe8e8; color: #9b3333; }
+body.tema-inventario .op-shell .cat-workspace .cat-table .cat-btn-ajustar { background: #e6efe7; border-color: #dbe8dc; color: var(--cat-brand); margin: 0 4px 4px 0; }
+body.tema-inventario .op-shell .cat-workspace .cat-table .cat-btn-ajustar:hover:not(:disabled) { background: #d6e6d8; }
+body.tema-inventario .op-shell .cat-workspace .cat-table :is(.cat-primary,.cat-secondary) { min-height: 38px; padding: 8px 11px; font-size: 12px; white-space: nowrap; }
+.cat-workspace .cat-table details { padding: 4px 0; }
+.cat-workspace .cat-table summary { cursor: pointer; color: var(--cat-brand); font-size: 13px; font-weight: 600; padding: 8px 10px; border-radius: 9px; background: #f3f6f3; }
+.cat-workspace .cat-table details[open] summary { margin-bottom: 12px; }
+.cat-workspace .cat-table details .cat-table-wrapper { border-radius: 12px; box-shadow: none; }
+.cat-workspace .cat-empty { color: var(--cat-muted); font-weight: 400; }
+.cat-workspace .cat-pagination { flex-wrap: wrap; margin-top: 20px; gap: 12px; }
+/* Native dialogs retain their JS, CSRF and focus behavior. */
+body.tema-inventario .op-shell .cat-modal { border: 1px solid var(--cat-line); border-radius: 24px; color: var(--cat-ink); background: white; box-shadow: 0 24px 80px #10291d30; font-family: inherit; max-height: 92dvh; overscroll-behavior: contain; }
+body.tema-inventario .op-shell .cat-modal::backdrop { background: #142b2273; backdrop-filter: blur(3px); }
+body.tema-inventario .op-shell .cat-modal h2 { color: var(--cat-ink); font-size: 24px; letter-spacing: -.7px; }
+body.tema-inventario .op-shell .cat-modal label { color: var(--cat-ink); }
+body.tema-inventario .op-shell .cat-modal :is(input:not([type="checkbox"]),select,textarea) { border-radius: 11px; border: 1px solid var(--cat-line); background: #f6f8f6; color: var(--cat-ink); min-width: 0; font-family: inherit; }
+body.tema-inventario .op-shell .cat-modal :is(input:not([type="checkbox"]),select) { min-height: 46px; }
+body.tema-inventario .op-shell .cat-modal :is(input,select,textarea):focus { outline: 2px solid #6fa58a; outline-offset: 1px; }
+body.tema-inventario .op-shell .cat-modal :is(input,select):disabled { background: #e9eeea; color: #63736a; cursor: not-allowed; }
+body.tema-inventario .op-shell .cat-modal :is(input,select):user-invalid { border-color: #bd4141; }
+body.tema-inventario .op-shell .cat-modal .cat-modal-actions { border-color: var(--cat-line); }
+/* Entry workspace: three clean sections and a clear purchase summary. */
+body.tema-inventario .op-shell .rp-modal { --rp-primary: var(--cat-brand); --rp-dark: var(--cat-ink); --rp-light: var(--cat-tint); --rp-border: var(--cat-line); --rp-muted: var(--cat-muted); --rp-background: #f6f8f6; padding: clamp(18px, 3vw, 32px); }
+.rp-modal .rp-header { gap: 16px; padding-bottom: 20px; }
+.rp-modal .rp-header .rp-icon { border-radius: 16px; width: 54px; height: 54px; background: #e4eee6; color: #124a36; }
+.rp-modal .rp-heading h2 { font-size: clamp(23px, 3vw, 30px); letter-spacing: -1px; }
+.rp-modal .rp-close { display: grid; place-items: center; min-width: 42px; min-height: 42px; padding: 4px; border-radius: 50%; background: #f3f5f2; }
+.rp-modal .rp-section { padding: 24px 0; }
+.rp-modal .rp-section h3 { font-size: 19px; letter-spacing: -.4px; }
+.rp-modal .rp-section h3 span { border-radius: 9px; padding: 7px 10px; }
+.rp-modal .rp-product-card { padding: clamp(14px, 2vw, 22px); border: 1px solid var(--rp-border); border-radius: 18px; box-shadow: 0 6px 18px #124a3608; }
+.rp-modal .rp-product-info { border-radius: 11px; }
+.rp-modal .rp-quality { border-radius: 14px; background: #f6f8f6; }
+.rp-modal .rp-product-total { background: #e4eee6; border-radius: 12px; padding: 16px; }
+.rp-modal .rp-summary > div { border-radius: 16px; background: #f3f6f3; }
+.rp-modal .rp-summary > div:last-child { background: #124a36; border-color: #124a36; color: white; }
+.rp-modal .rp-summary > div:last-child :is(span,small) { color: #d3e5d8; }
+.rp-modal .rp-negociacion, .rp-modal .rp-financial-summary { border-radius: 16px; }
+.rp-modal .rp-financial-pending { background: #e4eee6; border-radius: 12px; }
+.rp-modal .rp-footer { background: #fff; border-top: 1px solid var(--rp-border); box-shadow: 0 -8px 15px #ffffffed; }
+/* Stock adjustment: keep the original calculations and reason chips. */
+body.tema-inventario .op-shell .aj-modal { width: min(520px, 94vw); }
+.aj-modal .aj-producto { padding: 14px; border-radius: 12px; background: #f3f6f3; color: #52635a; }
+.aj-modal .aj-producto strong { color: #182c23; }
+.aj-modal .aj-opcion { padding: 14px; min-height: 100px; border: 1px solid #e1e7e2; border-radius: 14px; color: #182c23; }
+.aj-modal .aj-opcion i { font-size: 18px; margin-bottom: 5px; color: #124a36; }
+.aj-modal .aj-opcion.activo { background: #e4eee6; border-color: #4c8867; }
+.aj-modal .aj-resultado:not(:empty) { background: #f3f6f3; padding: 12px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.aj-modal .aj-chips button { background: #f3f6f3; border-color: #e1e7e2; color: #124a36; }
+.aj-modal .aj-chips button:hover { background: #e4eee6; }
+@media(max-width: 850px) {
+    .op-shell .cat-header { padding: 8px 18px; min-height: 48px; }
+    .cat-workspace .cat-heading { align-items: flex-start; flex-wrap: wrap; }
+    .cat-workspace .cat-stats { gap: 10px; }
+    .cat-workspace .cat-stats article { padding: 16px; min-height: 112px; }
+    .cat-workspace .cat-filters { gap: 8px; }
+}
+@media(max-width: 560px) {
+    .op-shell .cat-main.cat-workspace { padding: 20px 14px 36px; }
+    .cat-workspace .cat-heading { gap: 16px; }
+    .cat-workspace .cat-heading > .cat-primary { width: 100%; }
+    .cat-workspace .cat-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; }
+    .cat-workspace .cat-nav a { padding: 9px 5px; gap: 5px; font-size: 12px; }
+    .cat-workspace .cat-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .cat-workspace .cat-stats article:first-child { grid-column: 1 / -1; }
+    .cat-workspace .cat-stats strong { font-size: 25px; }
+    .cat-workspace .cat-search { flex-basis: 100%; }
+    .cat-workspace .cat-search kbd { display: none; }
+    .cat-workspace .cat-filters select { flex: 1 1 100%; }
+    .cat-workspace .cat-filters > :is(button,a) { flex: 1; }
+    .cat-workspace .cat-table td,.cat-workspace .cat-table th { padding: 11px; }
+    .rp-modal .rp-footer { flex-direction: column; }
+    .rp-modal .rp-footer button { width: 100%; }
+}
+@media(prefers-reduced-motion: reduce) {
+    body.tema-inventario .op-shell :is(.cat-workspace,.cat-modal) * { transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Inventario V2.1 — misma señal visual que Ventas; cantidades legibles. */
+.cat-workspace[data-kind="inventory"][data-tab="inventario"] .cat-stock > strong {
+    font-size: clamp(21px, 2vw, 26px);
+    line-height: 1.2;
+    font-weight: 750;
+}
+.cat-workspace[data-kind="inventory"] .cat-stock.is-low > strong,
+.cat-workspace[data-kind="inventory"] .cat-stock.is-empty > strong {
+    color: #a52d2d;
+}
+.cat-workspace[data-kind="inventory"] .cat-stock .cat-stock-warning {
+    background: #fdecec;
+    border: 1px solid #f2d5d5;
+    color: #a52d2d;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 11px;
+    line-height: 1.3;
+}
+.cat-workspace[data-kind="inventory"] .cat-stock .cat-stock-warning i {
+    font-size: 13px;
+}
+.cat-workspace[data-kind="inventory"][data-tab="inventario"] > .cat-table-wrapper > .cat-table > tbody > tr > td:first-child {
+    font-size: 15px;
+    color: #182c23;
+}
+.cat-workspace[data-kind="inventory"][data-tab="inventario"] > .cat-table-wrapper > .cat-table > tbody > tr > td:last-child {
+    min-width: 112px;
+}
+body.tema-inventario .op-shell .cat-workspace .cat-heading > .cat-primary.cat-locked:disabled {
+    background: #e5eae6;
+    border-color: #cdd7cf;
+    color: #53645a;
+    opacity: 1;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    flex-wrap: wrap;
+}
+.cat-workspace .cat-locked small {
+    color: #53645a;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+/* Keep the existing compact table and actions, including horizontal scrolling. */
+@media(max-width: 560px) {
+    .cat-workspace[data-kind="inventory"][data-tab="inventario"] .cat-stock > strong { font-size: 21px; }
+}
+
+/* Selector visual de productos: mismo lenguaje de interacción de Ventas. */
+.cat-workspace .cat-product-picker { flex: 1 0 100%; min-width: 0; display: grid; gap: 10px; padding: 5px 2px 12px; }
+.cat-workspace .cat-picker-label { font-size: 13px; font-weight: 650; color: #182c23; }
+.cat-workspace .cat-picker-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 9px; }
+.cat-workspace .cat-product-choice { display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 12px; background: #f6f8f6; color: #182c23; border: 1px solid #dfe7e0; border-radius: 12px; text-decoration: none; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; transition: background .15s ease, border-color .15s ease; }
+.cat-workspace .cat-product-choice i { flex-shrink: 0; color: #42765b; font-size: 16px; }
+.cat-workspace .cat-product-choice:hover { background: #edf3ee; border-color: #a6c1ae; }
+.cat-workspace .cat-product-choice.is-selected { background: #e1eee4; border-color: #124a36; box-shadow: inset 0 0 0 1px #124a36; color: #124a36; }
+.cat-workspace .cat-product-choice:focus-visible { outline: 2px solid #124a36; outline-offset: 3px; }
+.cat-workspace[data-kind="inventory"][data-tab="inventario"] .cat-stock > strong { font-size: 16px; line-height: 1.4; font-weight: 650; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
+.cat-workspace[data-kind="inventory"] .cat-stock .cat-stock-warning { font-size: 10px; padding: 3px 6px; }
+.cat-workspace[data-kind="inventory"] .cat-stock .cat-stock-warning i { font-size: 11px; }

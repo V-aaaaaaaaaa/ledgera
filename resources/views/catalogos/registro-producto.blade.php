@@ -1,23 +1,20 @@
 @php
-    $valor = static fn ($v) => is_scalar($v) ? $v : '';
+    $valor = static fn($v) => is_scalar($v) ? $v : '';
     $unidades = \App\Services\InventarioService::UNIDADES;
     $acordadoAnterior = $valor(old('valor_acordado'));
 @endphp
 
 @push('estilos')
     <link rel="stylesheet"
-          href="{{ asset('css/registro-producto.css') }}?v={{ filemtime(public_path('css/registro-producto.css')) }}">
+        href="{{ asset('css/registro-producto.css') }}?v={{ filemtime(public_path('css/registro-producto.css')) }}">
+    
 @endpush
 
-<dialog id="crear"
-        class="cat-modal rp-modal"
-        aria-labelledby="rp-titulo"
-        data-reabrir="{{ $errors->producto->any() ? '1' : '0' }}"
-        data-productos-previos="{{ json_encode(old('productos', []), JSON_INVALID_UTF8_SUBSTITUTE) }}">
+<dialog id="crear" class="cat-modal rp-modal" aria-labelledby="rp-titulo"
+    data-reabrir="{{ $errors->producto->any() ? '1' : '0' }}"
+    data-productos-previos="{{ json_encode(old('productos', []), JSON_INVALID_UTF8_SUBSTITUTE) }}">
 
-    <form method="POST"
-          action="{{ route('entradas.store') }}"
-          id="rp-form">
+    <form method="POST" action="{{ route('entradas.store') }}" id="rp-form">
 
         @csrf
 
@@ -31,17 +28,14 @@
                 <p>Registra compras y actualiza tu inventario.</p>
             </div>
 
-            <button type="button"
-                    class="rp-close"
-                    data-rp-close
-                    aria-label="Cerrar formulario">
+            <button type="button" class="rp-close" data-rp-close aria-label="Cerrar formulario">
                 &times;
             </button>
         </header>
 
-        @if($errors->producto->any())
+        @if ($errors->producto->any())
             <div class="cat-message error" role="alert">
-                @foreach($errors->producto->all() as $error)
+                @foreach ($errors->producto->all() as $error)
                     <div>{{ $error }}</div>
                 @endforeach
             </div>
@@ -58,18 +52,12 @@
                 <label>
                     Proveedor *
 
-                    <select name="id_proveedor"
-                            id="rp-proveedor"
-                            required>
+                    <select name="id_proveedor" id="rp-proveedor" required>
 
                         <option value="">Seleccionar proveedor</option>
 
-                        @foreach($proveedores as $proveedor)
-                            <option value="{{ $proveedor->id_proveedor }}"
-                                @selected(
-                                    (string) $valor(old('id_proveedor'))
-                                    === (string) $proveedor->id_proveedor
-                                )>
+                        @foreach ($proveedores as $proveedor)
+                            <option value="{{ $proveedor->id_proveedor }}" @selected((string) $valor(old('id_proveedor')) === (string) $proveedor->id_proveedor)>
                                 {{ $proveedor->nombre_razon_social }}
                             </option>
                         @endforeach
@@ -77,10 +65,8 @@
                     </select>
                 </label>
 
-                @if(auth()->user()->puede('gestionar_proveedores'))
-                    <button type="button"
-                            class="cat-secondary"
-                            id="rp-nuevo-proveedor">
+                @if (auth()->user()->puede('gestionar_proveedores'))
+                    <button type="button" class="cat-secondary" id="rp-nuevo-proveedor">
                         <i class="fas fa-plus"></i>
                         Nuevo proveedor
                     </button>
@@ -88,15 +74,11 @@
 
             </div>
 
-            <p class="rp-note"
-               id="rp-sugerencia-proveedor"
-               hidden></p>
+            <p class="rp-note" id="rp-sugerencia-proveedor" hidden></p>
 
-            <p class="rp-note"
-               id="rp-sin-proveedores"
-               @if($proveedores->isNotEmpty()) hidden @endif>
+            <p class="rp-note" id="rp-sin-proveedores" @if ($proveedores->isNotEmpty()) hidden @endif>
 
-                @if($esDueno)
+                @if ($esDueno)
                     Registra un proveedor para continuar.
                 @else
                     Solicita al dueño registrar el proveedor.
@@ -109,11 +91,8 @@
                 <label>
                     Fecha de ingreso *
 
-                    <input type="date"
-                           name="fecha_entrada"
-                           max="{{ now()->toDateString() }}"
-                           value="{{ $valor(old('fecha_entrada', now()->toDateString())) }}"
-                           required>
+                    <input type="date" name="fecha_entrada" max="{{ now()->toDateString() }}"
+                        value="{{ $valor(old('fecha_entrada', now()->toDateString())) }}" required>
                 </label>
 
                 <div class="rp-documento">
@@ -121,18 +100,12 @@
                     <label>
                         Factura o referencia interna *
 
-                        <input id="rp-documento"
-                               name="documento_soporte"
-                               maxlength="50"
-                               value="{{ $valor(old('documento_soporte')) }}"
-                               placeholder="Número de factura"
-                               required>
+                        <input id="rp-documento" name="documento_soporte" maxlength="50"
+                            value="{{ $valor(old('documento_soporte')) }}" placeholder="Número de factura" required>
                     </label>
 
-                    <button type="button"
-                            class="cat-secondary"
-                            id="rp-generar-documento"
-                            data-referencia="INT-{{ random_int(10000000, 99999999) }}">
+                    <button type="button" class="cat-secondary" id="rp-generar-documento"
+                        data-referencia="INT-{{ random_int(10000000, 99999999) }}">
 
                         <i class="fas fa-file-alt"></i>
                         Generar referencia interna
@@ -158,18 +131,13 @@
                 Agrega los productos y sus respectivas presentaciones.
             </p>
 
-            <p id="rp-estado-carga"
-               class="rp-note"
-               role="status">
+            <p id="rp-estado-carga" class="rp-note" role="status">
                 Cargando catálogo...
             </p>
 
             <div id="rp-productos"></div>
 
-            <button type="button"
-                    class="cat-secondary"
-                    id="rp-agregar-producto"
-                    disabled>
+            <button type="button" class="cat-secondary" id="rp-agregar-producto" disabled>
 
                 <i class="fas fa-plus"></i>
                 Agregar producto
@@ -187,10 +155,7 @@
 
                     <h4 data-titulo-producto>Producto</h4>
 
-                    <button type="button"
-                            class="rp-remove"
-                            data-eliminar-producto
-                            aria-label="Eliminar producto">
+                    <button type="button" class="rp-remove" data-eliminar-producto aria-label="Eliminar producto">
 
                         <i class="fas fa-trash"></i>
                     </button>
@@ -207,27 +172,23 @@
                         </option>
 
                         {{-- Crear productos nuevos: Dueño o Vendedor encargado --}}
-                        @if(auth()->user()->puede('gestionar_productos'))
-                        <option value="nuevo">
-                            + Registrar nuevo producto
-                        </option>
+                        @if (auth()->user()->puede('gestionar_productos'))
+                            <option value="nuevo">
+                                + Registrar nuevo producto
+                            </option>
                         @endif
 
                     </select>
                 </label>
 
-                <input type="hidden"
-                       data-producto-campo="id_producto">
+                <input type="hidden" data-producto-campo="id_producto">
 
                 <label data-nombre-nuevo hidden>
 
                     Nombre del nuevo producto *
 
-                    <input data-producto-campo="nombre"
-                           maxlength="100"
-                           minlength="2"
-                           placeholder="Ej. Zanahoria"
-                           disabled>
+                    <input data-producto-campo="nombre" maxlength="100" minlength="2" placeholder="Ej. Zanahoria"
+                        disabled>
                 </label>
 
                 <div class="rp-types-header">
@@ -242,9 +203,7 @@
 
                 <div data-contenedor-tipos></div>
 
-                <button type="button"
-                        class="cat-secondary"
-                        data-agregar-tipo>
+                <button type="button" class="cat-secondary" data-agregar-tipo>
 
                     <i class="fas fa-plus"></i>
                     Agregar presentación
@@ -275,24 +234,18 @@
                             Seleccionar tipo
                         </option>
 
-                        @if(auth()->user()->puede('gestionar_productos'))
-                        <option value="__nuevo__">
-                            + Registrar nuevo tipo
-                        </option>
+                        @if (auth()->user()->puede('gestionar_productos'))
+                            <option value="__nuevo__">
+                                + Registrar nuevo tipo
+                            </option>
                         @endif
 
                     </select>
 
-                    <input type="text"
-                           data-nombre-tipo-nuevo
-                           maxlength="100"
-                           placeholder="Nombre del nuevo tipo"
-                           aria-label="Nombre del nuevo tipo"
-                           hidden
-                           disabled>
+                    <input type="text" data-nombre-tipo-nuevo maxlength="100" placeholder="Nombre del nuevo tipo"
+                        aria-label="Nombre del nuevo tipo" hidden disabled>
 
-                    <input type="hidden"
-                           data-campo="nombre">
+                    <input type="hidden" data-campo="nombre">
                 </label>
 
                 <label>
@@ -304,7 +257,7 @@
                             Seleccionar unidad
                         </option>
 
-                        @foreach($unidades as $unidad)
+                        @foreach ($unidades as $unidad)
                             <option value="{{ $unidad }}">
                                 {{ $unidad }}
                             </option>
@@ -312,52 +265,33 @@
 
                     </select>
 
-                    <small data-stock-tipo
-                           class="rp-note"></small>
+                    <small data-stock-tipo class="rp-note"></small>
                 </label>
 
                 <label>
                     Cantidad recibida *
 
-                    <input data-campo="cantidad"
-                           type="number"
-                           min="1"
-                           max="1000000"
-                           step="1"
-                           placeholder="0"
-                           required>
+                    <input data-campo="cantidad" type="number" min="1" max="1000000" step="1"
+                        placeholder="0" required>
                 </label>
 
                 <label>
                     Costo unitario *
 
-                    <input data-campo="costo"
-                           type="number"
-                           min="1"
-                           max="9999999999"
-                           step="1"
-                           placeholder="COP"
-                           required>
+                    <input data-campo="costo" type="number" min="1" max="9999999999" step="1"
+                        placeholder="COP" required>
                 </label>
 
                 <label>
                     Precio de venta unitario
 
-                    <input data-campo="precio"
-                           type="number"
-                           min="1"
-                           max="9999999999"
-                           step="1"
-                           placeholder="COP">
+                    <input data-campo="precio" type="number" min="1" max="9999999999" step="1"
+                        placeholder="COP">
 
-                    <small data-info-precio
-                           class="rp-note"></small>
+                    <small data-info-precio class="rp-note"></small>
                 </label>
 
-                <button type="button"
-                        class="rp-remove"
-                        data-eliminar-tipo
-                        aria-label="Eliminar presentación">
+                <button type="button" class="rp-remove" data-eliminar-tipo aria-label="Eliminar presentación">
 
                     <i class="fas fa-trash"></i>
                 </button>
@@ -404,36 +338,26 @@
 
                 <label class="rp-negociacion-control">
 
-                    <input type="checkbox"
-                           id="rp-usar-valor-acordado"
-                           @checked($acordadoAnterior !== '')>
+                    <input type="checkbox" id="rp-usar-valor-acordado" @checked($acordadoAnterior !== '')>
 
                     Registrar un valor negociado diferente
                 </label>
 
-                <div id="rp-campo-valor-acordado"
-                     @if($acordadoAnterior === '') hidden @endif>
+                <div id="rp-campo-valor-acordado" @if ($acordadoAnterior === '') hidden @endif>
 
                     <label>
                         Valor acordado *
 
-                        <input type="number"
-                               name="valor_acordado"
-                               id="rp-valor-acordado"
-                               min="1"
-                               max="9999999999"
-                               step="1"
-                               value="{{ $acordadoAnterior }}"
-                               placeholder="COP"
-                               @disabled($acordadoAnterior === '')>
+                        <input type="number" name="valor_acordado" id="rp-valor-acordado" min="1"
+                            max="9999999999" step="1" value="{{ $acordadoAnterior }}" placeholder="COP"
+                            @disabled($acordadoAnterior === '')>
                     </label>
 
                 </div>
 
             </div>
 
-            <div class="rp-financial-summary"
-                 aria-live="polite">
+            <div class="rp-financial-summary" aria-live="polite">
 
                 <div class="rp-financial-row">
                     <span>Valor calculado</span>
@@ -470,31 +394,23 @@
 
                 La compra quedará pendiente de pago.
 
-                @if($esDueno)
+                @if ($esDueno)
                     Puedes registrar el pago desde Egresos.
                 @endif
 
             </p>
 
-            <p id="rp-error-total"
-               class="cat-message error"
-               role="alert"
-               hidden></p>
+            <p id="rp-error-total" class="cat-message error" role="alert" hidden></p>
 
         </section>
 
         <div class="cat-modal-actions rp-footer">
 
-            <button type="button"
-                    class="cat-secondary"
-                    data-rp-close>
+            <button type="button" class="cat-secondary" data-rp-close>
                 Cancelar
             </button>
 
-            <button type="submit"
-                    class="cat-primary"
-                    id="rp-guardar"
-                    disabled>
+            <button type="submit" class="cat-primary" id="rp-guardar" disabled>
 
                 <i class="fas fa-check"></i>
                 Registrar entrada de mercancía
@@ -508,15 +424,10 @@
 
 {{-- REGISTRO DE PROVEEDORES: EXCLUSIVO DEL DUEÑO --}}
 
-@if($esDueno)
+@if ($esDueno)
+    <dialog id="rp-modal-proveedor" class="cat-modal rp-provider-modal" aria-labelledby="rp-titulo-proveedor">
 
-    <dialog id="rp-modal-proveedor"
-            class="cat-modal rp-provider-modal"
-            aria-labelledby="rp-titulo-proveedor">
-
-        <form id="rp-form-proveedor"
-              method="POST"
-              action="{{ route('proveedores.store') }}">
+        <form id="rp-form-proveedor" method="POST" action="{{ route('proveedores.store') }}">
 
             @csrf
 
@@ -534,55 +445,39 @@
             <label>
                 Nombre o razón social *
 
-                <input name="nombre"
-                       maxlength="150"
-                       required>
+                <input name="nombre" maxlength="150" required>
             </label>
 
             <label>
                 Teléfono
 
-                <input name="telefono"
-                       type="tel"
-                       maxlength="10"
-                       pattern="[0-9]{7,10}">
+                <input name="telefono" type="tel" maxlength="10" pattern="[0-9]{7,10}">
             </label>
 
             <label>
                 Contacto principal
 
-                <input name="contacto"
-                       maxlength="100">
+                <input name="contacto" maxlength="100">
             </label>
 
             <label class="cat-consent">
 
-                <input type="checkbox"
-                       name="consentimiento"
-                       value="1"
-                       required>
+                <input type="checkbox" name="consentimiento" value="1" required>
 
                 Confirmo que el proveedor autorizó el
                 tratamiento de sus datos.
                 <a href="{{ route('privacidad') }}" target="_blank">Ver política</a>
             </label>
 
-            <div id="rp-error-proveedor"
-                 class="cat-message error"
-                 role="alert"
-                 hidden></div>
+            <div id="rp-error-proveedor" class="cat-message error" role="alert" hidden></div>
 
             <div class="cat-modal-actions">
 
-                <button type="button"
-                        class="cat-secondary"
-                        id="rp-cancelar-proveedor">
+                <button type="button" class="cat-secondary" id="rp-cancelar-proveedor">
                     Cancelar
                 </button>
 
-                <button type="submit"
-                        class="cat-primary"
-                        id="rp-guardar-proveedor">
+                <button type="submit" class="cat-primary" id="rp-guardar-proveedor">
                     Guardar proveedor
                 </button>
 
@@ -591,11 +486,10 @@
         </form>
 
     </dialog>
-
 @endif
 
 @push('scripts')
-
-    <script src="{{ asset('js/registro-producto.js') }}?v={{ filemtime(public_path('js/registro-producto.js')) }}"></script>
-
+    <script src="{{ asset('js/registro-producto.js') }}?v={{ filemtime(public_path('js/registro-producto.js')) }}">
+    
+    </script>
 @endpush

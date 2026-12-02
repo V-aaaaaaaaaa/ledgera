@@ -1,0 +1,186 @@
+/* LEDGERA — Experience V2: entrada de mercancía */
+
+.rp-modal.rp-guided {
+    --flow-brand: #124A36;
+    --flow-muted: #63736A;
+    --flow-border: #E1E7E2;
+    --flow-soft: #F3F5F2;
+
+    width: min(1120px, 96vw);
+}
+
+/* Indicador de progreso */
+
+.rp-guided .rp-progress {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 20px 0 12px;
+}
+
+.rp-progress-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    color: var(--flow-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.rp-progress-number {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--flow-soft);
+}
+
+.rp-progress-item.is-current {
+    background: #E8F1EA;
+    color: var(--flow-brand);
+}
+
+.rp-progress-item.is-current .rp-progress-number {
+    background: var(--flow-brand);
+    color: white;
+}
+
+.rp-progress-item.is-complete .rp-progress-number {
+    background: #DCECE0;
+    color: var(--flow-brand);
+}
+
+/* Contenido */
+
+.rp-guided .rp-section {
+    border-bottom: 0;
+    min-height: 250px;
+    padding: 26px 0;
+}
+
+.rp-guided .rp-section[hidden],
+.rp-guided .rp-footer [hidden] {
+    display: none !important;
+}
+
+.rp-guided .rp-section h3 {
+    font-size: clamp(20px, 3vw, 26px);
+    letter-spacing: -.6px;
+}
+
+.rp-guided .rp-product-card {
+    border-radius: 20px;
+    background: #FFFFFF;
+}
+
+.rp-guided .rp-quality {
+    background: #F4F7F4;
+    border-radius: 16px;
+}
+
+/* Acciones principales */
+
+.rp-guided .rp-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 0 8px;
+    background: white;
+}
+
+.rp-guided .rp-footer button {
+    min-height: 48px;
+    border-radius: 12px;
+    padding: 12px 20px;
+}
+
+.rp-guided .rp-next {
+    background: var(--flow-brand);
+    border: 1px solid var(--flow-brand);
+    color: white;
+}
+
+.rp-live-total {
+    flex: 1;
+    min-width: 140px;
+}
+
+.rp-live-total small {
+    display: block;
+    font-size: 11px;
+    color: var(--flow-muted);
+}
+
+.rp-live-total strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 23px;
+    color: var(--flow-brand);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Revisión de compra */
+
+.rp-review {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid var(--flow-border);
+    border-radius: 18px;
+    background: var(--flow-soft);
+}
+
+.rp-review h4 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.rp-review p {
+    margin: 0;
+    color: var(--flow-muted);
+    font-size: 13px;
+}
+
+.rp-review-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--flow-border);
+    font-size: 13px;
+}
+
+.rp-review-line strong {
+    white-space: nowrap;
+}
+
+/* Adaptación móvil */
+
+@media (max-width: 600px) {
+    .rp-progress-item {
+        flex-direction: column;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 4px;
+        font-size: 11px;
+    }
+
+    .rp-guided .rp-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .rp-guided .rp-footer button {
+        width: 100%;
+    }
+
+    .rp-live-total {
+        padding-bottom: 12px;
+    }
+}
