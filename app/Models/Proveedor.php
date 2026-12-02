@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Cifrado;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,6 +22,7 @@ class Proveedor extends Model
         return [
             'consentimiento_datos' => 'datetime',
             'fecha_registro' => 'datetime',
+            'telefono' => Cifrado::class,   // AES-256 (Ley 1581)
         ];
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\RespondeJson;
 use App\Models\Auditoria;
 use App\Models\Proveedor;
+use App\Support\Cifrado;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -323,6 +324,8 @@ class ProveedorController extends Controller
 
     private function datosAuditoria(Proveedor $p): array
     {
-        return $p->only(['nombre_razon_social', 'telefono', 'contacto_principal', 'estado']);
+        // El teléfono queda enmascarado: la auditoría no guarda datos personales completos
+        return $p->only(['nombre_razon_social', 'contacto_principal', 'estado'])
+            + ['telefono' => Cifrado::enmascarar($p->telefono)];
     }
 }

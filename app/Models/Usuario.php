@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Cifrado;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,7 @@ class Usuario extends Authenticatable
     protected $primaryKey = 'id_usuario';
     public $timestamps = false;
 
-    protected $hidden = ['password_hash'];
+    protected $hidden = ['password_hash', 'num_identificacion_hash'];
 
     protected function casts(): array
     {
@@ -21,6 +22,7 @@ class Usuario extends Authenticatable
             'bloqueado_hasta' => 'datetime',
             'es_encargado' => 'boolean',
             'encargado_desde' => 'datetime',
+            'num_identificacion' => Cifrado::class . ':huella',   // AES-256 (Ley 1581)
         ];
     }
 

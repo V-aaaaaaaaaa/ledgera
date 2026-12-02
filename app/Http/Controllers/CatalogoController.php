@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Auditoria;
 use App\Services\InventarioService;
+use App\Support\Cifrado;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -73,8 +74,12 @@ class CatalogoController extends Controller
 
             $consulta->when($buscar !== '', function ($q) use ($buscar) {
                 $q->where(function ($q) use ($buscar) {
-                    $q->where('nombre_completo', 'like', "%{$buscar}%")
-                        ->orWhere('telefono', 'like', "%{$buscar}%");
+                    $q->where('nombre_completo', 'like', "%{$buscar}%");
+
+                    // El teléfono está cifrado: se busca por el número completo (huella)
+                    if ($huella = Cifrado::huella($buscar)) {
+                        $q->orWhere('telefono_hash', $huella);
+                    }
                 });
             })->when($estado, fn ($q) => $q->where('estado', $estado));
 
@@ -124,6 +129,11 @@ class CatalogoController extends Controller
         $registros->through(function ($fila) use ($cfg, $saldos) {
 
             $fila->saldo = $saldos->get($fila->{$cfg['id']}, 0);
+
+            if (property_exists($fila, 'telefono')) {
+                $fila->telefono = Cifrado::descifrar($fila->telefono);
+                unset($fila->telefono_hash);
+            }
 
             return $fila;
         });
@@ -503,8 +513,8 @@ class CatalogoController extends Controller
                     'Actualización de catálogo',
                     $actor->id_usuario,
                     $tipo,
-                    array_intersect_key((array) $anterior, $datos),
-                    $datos
+                    $this->paraAuditoria(array_intersect_key((array) $anterior, $datos)),
+                    $this->paraAuditoria($datos)
                 );
 
             }, 3);
@@ -704,7 +714,9 @@ class CatalogoController extends Controller
 
         if ($tipo === 'clientes') {
 
-            $datos['telefono'] = $v['telefono'];
+            // AES-256 (Ley 1581) + huella para no repetir teléfonos y poder buscar
+            $datos['telefono'] = Cifrado::cifrar($v['telefono']);
+            $datos['telefono_hash'] = Cifrado::huella($v['telefono']);
 
             if ($esDueno) {
 
@@ -719,6 +731,18 @@ class CatalogoController extends Controller
 
                 $datos['consentimiento_datos'] = now();
             }
+        }
+
+        return $datos;
+    }
+
+    // La auditoría nunca guarda el teléfono completo ni cifrado: solo los últimos 4 dígitos
+    private function paraAuditoria(array $datos): array
+    {
+        unset($datos['telefono_hash']);
+
+        if (array_key_exists('telefono', $datos)) {
+            $datos['telefono'] = Cifrado::enmascarar($datos['telefono']);
         }
 
         return $datos;

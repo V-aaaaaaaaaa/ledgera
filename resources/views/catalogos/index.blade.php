@@ -914,6 +914,7 @@
 
                 Confirmo que cuento con autorización para registrar
                 y tratar estos datos de contacto.
+                <a href="{{ route('privacidad') }}" target="_blank">Ver política</a>
 
             </label>
 

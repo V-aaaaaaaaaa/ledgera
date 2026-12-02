@@ -117,7 +117,7 @@
                 {{-- Ley 1581 (Habeas Data): autorización obligatoria --}}
                 <label class="check-consentimiento" id="filaConsentimiento">
                     <input type="checkbox" id="provConsentimiento" />
-                    <span>El proveedor autorizó el tratamiento de sus datos personales (Ley 1581 de 2012).</span>
+                    <span>El proveedor autorizó el tratamiento de sus datos personales (Ley 1581 de 2012). <a href="{{ route('privacidad') }}" target="_blank">Ver política</a></span>
                 </label>
 
                 <div class="message-container">

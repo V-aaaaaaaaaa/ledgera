@@ -4,7 +4,9 @@
 -- reglas y datos de prueba.
 --
 -- CÓMO USARLO (MySQL Workbench / XAMPP)
---   Abrir este archivo y ejecutarlo completo con el rayo (⚡).
+--   1. Abrir este archivo y ejecutarlo completo con el rayo (⚡).
+--   2. En la terminal del proyecto:  php artisan ledgera:cifrar-datos
+--      (cifra con AES-256 las cédulas y teléfonos de los datos de prueba).
 --   ⚠ BORRA la base 'ledgera' y la crea de nuevo: se pierden los datos.
 --     Úsalo solo en el PC de desarrollo.
 --
@@ -54,7 +56,10 @@ CREATE TABLE usuarios (
   id_puesto          INT NULL,
   usuario            VARCHAR(50)  NOT NULL,
   nombre_completo    VARCHAR(150) NOT NULL,
-  num_identificacion VARCHAR(50)  NOT NULL,
+  -- Cifrada con AES-256 por Laravel (Ley 1581). La huella (HMAC-SHA256) permite
+  -- impedir cédulas repetidas sin guardar el número legible.
+  num_identificacion      VARCHAR(300) NOT NULL,
+  num_identificacion_hash CHAR(64) NULL,
   password_hash      VARCHAR(255) NOT NULL,
   rol                ENUM('Administrador','Dueno','Vendedor') NOT NULL,
   -- Vendedor de confianza: recibe algunos poderes del Dueño (pagar y gestionar
@@ -70,7 +75,7 @@ CREATE TABLE usuarios (
   dueno_activo_puesto INT GENERATED ALWAYS AS
       (IF(rol = 'Dueno' AND estado = 'Activo', id_puesto, NULL)) VIRTUAL,
   CONSTRAINT uk_usuario_nombre         UNIQUE (usuario),
-  CONSTRAINT uk_usuario_identificacion UNIQUE (num_identificacion),
+  CONSTRAINT uk_usuario_identificacion UNIQUE (num_identificacion_hash),
   CONSTRAINT uk_un_dueno_activo        UNIQUE (dueno_activo_puesto),
   CONSTRAINT fk_usuario_puesto FOREIGN KEY (id_puesto) REFERENCES puestos (id_puesto),
   CONSTRAINT chk_usuario_intentos CHECK (intentos_fallidos >= 0),
@@ -85,7 +90,7 @@ CREATE TABLE proveedores (
   id_proveedor         INT AUTO_INCREMENT PRIMARY KEY,
   id_puesto            INT NOT NULL,
   nombre_razon_social  VARCHAR(150) NOT NULL,
-  telefono             VARCHAR(20) NULL,
+  telefono             VARCHAR(300) NULL,          -- cifrado AES-256 (Ley 1581)
   contacto_principal   VARCHAR(100) NULL,
   estado               ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
   consentimiento_datos DATETIME NULL,           -- pendiente de decisión (RNF-013)
@@ -99,12 +104,13 @@ CREATE TABLE clientes (
   id_cliente           INT AUTO_INCREMENT PRIMARY KEY,
   id_puesto            INT NOT NULL,
   nombre_completo      VARCHAR(150) NOT NULL,
-  telefono             VARCHAR(20) NOT NULL,
+  telefono             VARCHAR(300) NOT NULL,      -- cifrado AES-256 (Ley 1581)
+  telefono_hash        CHAR(64) NULL,              -- huella: evita repetidos y permite buscar
   plazo_credito_dias   INT NOT NULL DEFAULT 15,
   estado               ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
   consentimiento_datos DATETIME NOT NULL,        -- Ley 1581: sin consentimiento no se guarda
   fecha_registro       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT uk_cliente_telefono  UNIQUE (id_puesto, telefono),
+  CONSTRAINT uk_cliente_telefono  UNIQUE (id_puesto, telefono_hash),
   CONSTRAINT uk_cliente_id_puesto UNIQUE (id_cliente, id_puesto),
   CONSTRAINT fk_cliente_puesto FOREIGN KEY (id_puesto) REFERENCES puestos (id_puesto),
   CONSTRAINT chk_cliente_plazo CHECK (plazo_credito_dias > 0)
