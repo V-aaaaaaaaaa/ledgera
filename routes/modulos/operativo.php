@@ -17,6 +17,8 @@ use App\Http\Controllers\IncidenciaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProveedorController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\VentaController;
+use App\Http\Controllers\FiadoController;
 
 // =====================================================
 // DASHBOARD OPERATIVO
@@ -295,3 +297,33 @@ Route::prefix('entradas-mercancia')
         Route::post('/', [EntradaMercanciaController::class, 'store'])
             ->name('store');
     });
+
+// =====================================================
+// VENTAS
+// =====================================================
+
+Route::prefix('ventas')->name('ventas.')->group(function () {
+
+    Route::get('/', [VentaController::class, 'index'])
+        ->name('index');
+
+    Route::post('/', [VentaController::class, 'store'])
+        ->name('store');
+
+});
+// =====================================================
+// FIADOS — RF-012
+// =====================================================
+
+Route::prefix('fiados')->name('fiados.')->group(function () {
+
+    Route::get('/', [FiadoController::class, 'index'])
+        ->name('index');
+
+    Route::post('/{credito}/abonos', [
+        FiadoController::class, 'store'
+    ])
+        ->whereNumber('credito')
+        ->name('abonos.store');
+
+});
