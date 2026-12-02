@@ -500,3 +500,15 @@
         src="{{ asset('js/catalogos-experience.js') }}?v={{ filemtime(public_path('js/catalogos-experience.js')) }}">
     </script>
 @endpush
+
+
+{{-- LEDGERA - Entrada Experience V2 --}}
+
+@push('estilos')
+    <link rel="stylesheet"
+        href="{{ asset('css/entrada-experience.css') }}?v={{ filemtime(public_path('css/entrada-experience.css')) }}">
+@endpush
+
+@push('scripts')
+    <script src="{{ asset('js/entrada-experience.js') }}?v={{ filemtime(public_path('js/entrada-experience.js')) }}"></script>
+@endpush
