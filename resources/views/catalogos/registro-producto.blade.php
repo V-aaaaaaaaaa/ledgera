@@ -564,6 +564,7 @@
 
                 Confirmo que el proveedor autorizó el
                 tratamiento de sus datos.
+                <a href="{{ route('privacidad') }}" target="_blank">Ver política</a>
             </label>
 
             <div id="rp-error-proveedor"

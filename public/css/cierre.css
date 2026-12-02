@@ -71,3 +71,40 @@
 @media(max-width:1050px) { #conCaja:not([hidden]) { grid-template-columns:minmax(0,1fr); grid-template-areas:"jornada" "esperado" "digital" "contado"; grid-template-rows:auto; gap:16px; } }
 @media(max-width:600px) { .op-shell:has(.cierre) .app-header { grid-template-columns:44px minmax(0,1fr); gap:10px; } .op-shell:has(.cierre) .header-user { display:none; } .cierre__lista div { font-size:13px; gap:10px; } .cierre__tarjeta { padding:20px; } }
 @media(prefers-reduced-motion:reduce) { .cierre__btn { transition:none; } }
+/* RF-016 — Ajustes posteriores al cierre */
+
+.cierre__ajustes {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid var(--ca-border);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ca-brand);
+    text-decoration: none;
+    transition: background .18s ease;
+}
+
+.cierre__ajustes:hover {
+    background: var(--ca-soft);
+    border-color: var(--ca-brand);
+}
+
+.cierre__ajustes span {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.cierre__ajustes small {
+    color: var(--ca-muted);
+    font-size: 13px;
+}
+
+.cierre__ajustes:focus-visible {
+    outline: 2px solid var(--ca-brand);
+    outline-offset: 3px;
+}

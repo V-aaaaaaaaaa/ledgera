@@ -83,8 +83,8 @@
 <footer class="footer">
     <div>© 2026 <strong>Ledgera</strong> · Panel de Administración · Todos los derechos reservados.</div>
     <div class="footer__links">
-    <a href="#">Términos y condiciones</a>
-    <a href="#">Política de privacidad</a>
+    <a href="{{ route('terminos') }}">Términos de uso</a>
+    <a href="{{ route('privacidad') }}">Política de datos</a>
     <a href="#">Soporte técnico</a>
     </div>
 </footer>

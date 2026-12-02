@@ -10,7 +10,7 @@ const PAGINAS_MODULO = {
   inventario:    '/catalogos/productos',   // productos, presentaciones y entradas de mercancía
   fiado:         '/fiados',  // Fiados
   egresos:       '/egresos',
-  exportaciones: null,   // '/exportaciones'  (solo Dueño)
+  exportaciones: '/exportaciones',   // solo Dueño
   equipo:        '/gestion/usuarios',   // solo Dueño, desde el menú del perfil
   proveedores:   '/proveedores',        // solo Dueño, desde el menú del perfil
   cierre:        '/cierre-caja'

@@ -5,6 +5,7 @@
 @push('estilos')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}?v={{ filemtime(public_path('css/styles.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/legal.css') }}?v={{ filemtime(public_path('css/legal.css')) }}">
 @endpush
 
 @section('contenido')
@@ -54,6 +55,11 @@
             <p class="admin-note">
                 <i class="fas fa-lock"></i>
                 ¿No tienes acceso? Contacta al administrador.
+            </p>
+
+            <p class="pie-legal">
+                <a href="{{ route('privacidad') }}">Política de datos</a> ·
+                <a href="{{ route('terminos') }}">Términos de uso</a>
             </p>
         </form>
     </div>

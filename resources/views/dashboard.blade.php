@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}">
 @endpush
 
-@section('operativo-contenido') 11
+@section('operativo-contenido')
     <main class="main experience-home">
 
         <header class="experience-header">
@@ -153,9 +153,9 @@
         </div>
 
         <div class="footer__links">
-            <a href="#">Términos y condiciones</a>
-            <a href="#">Política de privacidad</a>
-            <a href="#">Soporte</a>
+            <a href="{{ route('terminos') }}">Términos y condiciones</a>
+            <a href="{{ route('privacidad') }}">Política de privacidad</a>
+            <a href="#" data-reportar>Soporte</a>
         </div>
     </footer>
 

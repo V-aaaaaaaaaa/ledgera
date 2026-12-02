@@ -16,6 +16,10 @@ Route::post('/login', [
     'login'
 ])->middleware('throttle:15,1')->name('login.enviar');
 
+// Páginas legales (públicas): Ley 1581 de 2012
+Route::view('/privacidad', 'legal.privacidad')->name('privacidad');
+Route::view('/terminos', 'legal.terminos')->name('terminos');
+
 // Rutas autenticadas
 Route::middleware('auth')->group(function () {
 

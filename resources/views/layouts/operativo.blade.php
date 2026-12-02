@@ -167,6 +167,14 @@
                 <span>Cambiar contraseña</span>
             </a>
 
+            <a href="{{ route('privacidad') }}"
+               class="op-link"
+               title="Política de datos"
+               aria-label="Política de datos">
+                <i class="fas fa-shield-halved"></i>
+                <span>Política de datos</span>
+            </a>
+
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
 

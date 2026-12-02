@@ -9,13 +9,17 @@ use App\Http\Controllers\ConfiguracionInicialController;
 use App\Http\Controllers\EgresoController;
 use App\Http\Controllers\EntradaMercanciaController;
 use App\Http\Controllers\ActividadNegocioController;
+use App\Http\Controllers\AjusteCierreController;
 use App\Http\Controllers\AjusteInventarioController;
+use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\PrecioController;
 use App\Http\Controllers\IncidenciaController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\ProveedorController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\VentaController;
 use App\Http\Controllers\FiadoController;
+use App\Http\Controllers\CierreConsultaController;
 
 // =====================================================
 // DASHBOARD OPERATIVO
@@ -52,9 +56,8 @@ Route::middleware('rol:Dueno')
     });
 
 // =====================================================
-// APERTURA DE CAJA — RF-020
+// APERTURA DE CAJA
 // =====================================================
-
 Route::prefix('caja')->name('caja.')->group(function () {
 
     Route::get('/estado', [CajaController::class, 'estado'])
@@ -68,7 +71,7 @@ Route::prefix('caja')->name('caja.')->group(function () {
 });
 
 // =====================================================
-// EGRESOS — RF-014
+// EGRESOS
 // =====================================================
 
 Route::prefix('egresos')->name('egresos.')->group(function () {
@@ -83,7 +86,8 @@ Route::prefix('egresos')->name('egresos.')->group(function () {
         ->name('store');
 
     Route::get('/proveedor/{proveedor}/facturas', [
-        EgresoController::class, 'obligaciones'
+        EgresoController::class,
+        'obligaciones'
     ])
         ->whereNumber('proveedor')
         ->middleware('poder:pagar_proveedores')   // Dueño o Vendedor encargado
@@ -91,11 +95,7 @@ Route::prefix('egresos')->name('egresos.')->group(function () {
 });
 
 // =====================================================
-// CIERRE DE CAJA — RF-015
-// =====================================================
-
-// =====================================================
-// CIERRE DE CAJA — RF-015
+// CIERRE DE CAJA
 // =====================================================
 
 Route::prefix('cierre-caja')->name('cierre.')->group(function () {
@@ -109,26 +109,39 @@ Route::prefix('cierre-caja')->name('cierre.')->group(function () {
     Route::post('/', [CierreCajaController::class, 'cerrar'])
         ->name('cerrar');
 
-    // Operaciones exclusivas del Dueño.
-    Route::middleware('rol:Dueno')->group(function () {
+    // Ajustes después del cierre (RF-016): el vendedor solicita, el Dueño o el encargado aprueba.
+    // El cierre original nunca se modifica.
+    Route::get('/ajustes', [AjusteCierreController::class, 'index'])
+        ->name('ajustes.index');
 
-        Route::get('/puesto', [CierrePuestoController::class, 'estado'])
-            ->name('puesto.estado');
+    Route::get('/ajustes/datos', [AjusteCierreController::class, 'datos'])
+        ->name('ajustes.datos');
 
-        Route::post('/puesto', [CierrePuestoController::class, 'cerrar'])
-            ->name('puesto.cerrar');
+    Route::post('/ajustes', [AjusteCierreController::class, 'solicitar'])
+        ->name('ajustes.solicitar');
 
-        Route::get('/puesto/resumen', [
-            \App\Http\Controllers\CierreConsultaController::class,
-            'resumen'
-        ])->name('puesto.resumen');
+    Route::post('/ajustes/{ajuste}/resolver', [AjusteCierreController::class, 'resolver'])
+        ->whereNumber('ajuste')
+        ->middleware('poder:ajustes_cierre')
+        ->name('ajustes.resolver');
 
-        Route::put('/umbral', [CierreCajaController::class, 'cambiarUmbral'])
-            ->name('umbral');
+    // Cierre del puesto: cualquiera del puesto, cuando todas las cajas estén cerradas
+    Route::get('/puesto', [CierrePuestoController::class, 'estado'])
+        ->middleware('rol:Dueno')
+        ->name('puesto.estado');
 
-    });
+    Route::post('/puesto', [CierrePuestoController::class, 'cerrar'])
+        ->middleware('rol:Dueno')
+        ->name('puesto.cerrar');
 
+    Route::put('/umbral', [CierreCajaController::class, 'cambiarUmbral'])
+        ->middleware('rol:Dueno')
+        ->name('umbral');
+    Route::get('/puesto/resumen', [CierreConsultaController::class, 'resumen'])
+        ->middleware('rol:Dueno')
+        ->name('puesto.resumen');
 });
+
 // =====================================================
 // PROVEEDORES
 // =====================================================
@@ -153,11 +166,33 @@ Route::middleware('poder:gestionar_proveedores')
         Route::put('/{proveedor}', [ProveedorController::class, 'update'])
             ->name('update');
 
+        // Cuenta con el proveedor: facturas, lo recibido y los pagos
+        Route::get('/{proveedor}/cuenta', [ProveedorController::class, 'cuenta'])
+            ->name('cuenta');
+
         Route::post('/{proveedor}/estado', [
-            ProveedorController::class, 'cambiarEstado'
+            ProveedorController::class,
+            'cambiarEstado'
         ])
             ->middleware('rol:Dueno')
             ->name('estado');
+    });
+
+// =====================================================
+// EXPORTACIONES — RF-018 / RF-019 (solo Dueño, descarga Excel)
+// =====================================================
+
+Route::middleware('rol:Dueno')
+    ->prefix('exportaciones')
+    ->name('exportaciones.')
+    ->group(function () {
+
+        Route::get('/', [ExportacionController::class, 'index'])
+            ->name('index');
+
+        Route::get('/{reporte}', [ExportacionController::class, 'descargar'])
+            ->whereIn('reporte', array_keys(ExportacionController::REPORTES))
+            ->name('descargar');
     });
 
 // =====================================================
@@ -202,16 +237,19 @@ Route::middleware('rol:Dueno')
                     ->name('update');
 
                 Route::post('/{usuario}/estado', [
-                    UsuarioController::class, 'cambiarEstado'
+                    UsuarioController::class,
+                    'cambiarEstado'
                 ])->name('estado');
 
                 Route::post('/{usuario}/restablecer-clave', [
-                    UsuarioController::class, 'restablecerClave'
+                    UsuarioController::class,
+                    'restablecerClave'
                 ])->name('restablecer');
 
                 // Nombrar o quitar Vendedor encargado (solo el Dueño)
                 Route::post('/{usuario}/encargado', [
-                    UsuarioController::class, 'cambiarEncargado'
+                    UsuarioController::class,
+                    'cambiarEncargado'
                 ])->name('encargado');
             });
     });
@@ -252,7 +290,13 @@ Route::prefix('catalogos/{tipo}')
 // =====================================================
 
 Route::post('/inventario/ajustes', [AjusteInventarioController::class, 'store'])
+    ->middleware('auth')
     ->name('inventario.ajuste');
+
+// Precio del día — RF-007 (Dueño y Vendedor)
+Route::put('/inventario/{inventario}/precio', [PrecioController::class, 'actualizar'])
+    ->whereNumber('inventario')
+    ->name('inventario.precio');
 
 Route::prefix('entradas-mercancia')
     ->middleware('poder:gestionar_productos')
@@ -277,8 +321,8 @@ Route::prefix('ventas')->name('ventas.')->group(function () {
 
     Route::post('/', [VentaController::class, 'store'])
         ->name('store');
-
 });
+
 // =====================================================
 // FIADOS — RF-012
 // =====================================================
@@ -288,10 +332,7 @@ Route::prefix('fiados')->name('fiados.')->group(function () {
     Route::get('/', [FiadoController::class, 'index'])
         ->name('index');
 
-    Route::post('/{credito}/abonos', [
-        FiadoController::class, 'store'
-    ])
+    Route::post('/{credito}/abonos', [FiadoController::class, 'store'])
         ->whereNumber('credito')
         ->name('abonos.store');
-
 });

@@ -1,0 +1,96 @@
+/* =====================================================
+   LEDGERA · Pantallas de panel (Actividad del negocio, Exportaciones)
+   Ocupan todo el ancho disponible, con tarjetas y filtros.
+   Los colores salen del tema de cada pantalla (tema.css).
+   ===================================================== */
+
+.pnl { padding: 28px clamp(16px, 3vw, 40px) 60px; color: #1F2937; }
+
+/* ---------- Encabezado ---------- */
+.pnl__cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+.pnl__miga { margin: 0 0 6px; font-size: 13px; }
+.pnl__miga a { color: var(--acento); text-decoration: none; font-weight: 600; }
+.pnl__miga a:hover { text-decoration: underline; }
+.pnl__cab h1 { margin: 0; font-size: clamp(1.6rem, 2.4vw, 2.1rem); font-weight: 800; color: var(--acento-oscuro); letter-spacing: -.5px; }
+.pnl__sub { margin: 6px 0 0; color: var(--texto-suave); font-size: 15px; max-width: 640px; }
+
+.pnl__accion {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px;
+    border: 0; border-radius: 12px; background: var(--acento); color: #fff;
+    font: 700 15px Inter, Arial, sans-serif; text-decoration: none; cursor: pointer;
+    box-shadow: 0 6px 18px hsla(var(--h), var(--s), 30%, .25); transition: transform .15s, box-shadow .15s;
+}
+.pnl__accion:hover { transform: translateY(-2px); box-shadow: 0 10px 24px hsla(var(--h), var(--s), 30%, .32); }
+
+/* ---------- Barra de filtros ---------- */
+.pnl__barra {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; margin-bottom: 22px; padding: 14px 16px;
+    border: 1px solid var(--borde); border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(16, 24, 40, .04);
+}
+.pnl__atajos { display: flex; flex-wrap: wrap; gap: 6px; }
+.pnl__atajos button {
+    min-height: 40px; padding: 0 16px; border: 1px solid var(--borde); border-radius: 999px; background: #fff;
+    color: var(--acento-oscuro); font: 600 14px Inter, Arial, sans-serif; cursor: pointer; transition: all .15s;
+}
+.pnl__atajos button:hover { border-color: var(--acento); }
+.pnl__atajos button.activo { border-color: var(--acento); background: var(--acento); color: #fff; }
+.pnl__fechas { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+.pnl__fechas label, .pnl__campo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .4px; }
+.pnl__fechas input, .pnl__campo input, .pnl__campo select {
+    min-height: 42px; padding: 0 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--suave);
+    font: 500 15px Inter, Arial, sans-serif; color: var(--acento-oscuro); text-transform: none; letter-spacing: 0;
+}
+.pnl__fechas input:focus, .pnl__campo input:focus, .pnl__campo select:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+
+.pnl__nota { margin: 22px 0 0; padding: 12px 16px; border-radius: 12px; background: var(--claro); color: var(--acento-oscuro); font-size: 14px; }
+.pnl__nota i { margin-right: 6px; color: var(--acento); }
+
+/* ---------- Tarjetas de indicadores ---------- */
+.pnl__kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.kpi {
+    position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 14px; overflow: hidden;
+    border: 1px solid var(--borde); border-radius: 16px; background: #fff; text-align: left;
+    box-shadow: 0 2px 10px rgba(16, 24, 40, .04); transition: transform .15s, box-shadow .15s, border-color .15s;
+    font-family: Inter, Arial, sans-serif; cursor: pointer;
+}
+.kpi:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(16, 24, 40, .08); }
+.kpi.activo { border-color: var(--c, var(--acento)); box-shadow: 0 0 0 2px var(--c, var(--acento)) inset; }
+.kpi::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c, var(--acento)); }
+.kpi__icono { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 4px; border-radius: 10px; background: var(--cf, var(--claro)); color: var(--c, var(--acento)); }
+.kpi__titulo { font-size: 13px; font-weight: 600; color: var(--texto-suave); }
+.kpi__valor { font-size: 1.45rem; font-weight: 800; color: #111827; letter-spacing: -.3px; }
+.kpi__pie { font-size: 12px; color: var(--texto-suave); }
+.kpi--alerta { --c: #D97706; --cf: #FEF3C7; }
+.kpi--alerta .kpi__valor { color: #B45309; }
+
+/* ---------- Esqueleto de carga ---------- */
+.pnl__esqueleto { height: 64px; margin-bottom: 10px; border-radius: 14px;
+    background: linear-gradient(90deg, #eef1ef 25%, #f6f8f7 37%, #eef1ef 63%); background-size: 400% 100%; animation: pnlCarga 1.2s ease infinite; }
+@keyframes pnlCarga { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* ---------- Exportaciones ---------- */
+.exp__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.exp__card {
+    display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--borde); border-radius: 18px;
+    background: #fff; box-shadow: 0 2px 10px rgba(16, 24, 40, .04); transition: transform .15s, box-shadow .15s;
+}
+.exp__card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16, 24, 40, .09); }
+.exp__icono { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--claro); color: var(--acento); font-size: 20px; }
+.exp__card h2 { margin: 6px 0 0; font-size: 1.15rem; color: var(--acento-oscuro); }
+.exp__card p { margin: 0; flex: 1; color: var(--texto-suave); font-size: 14px; line-height: 1.5; }
+.exp__periodo { color: var(--acento); font-weight: 600; font-size: 13px; }
+.exp__btn {
+    display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px; margin-top: 6px;
+    border-radius: 12px; background: #1D6F42; color: #fff; font: 700 15px Inter, Arial, sans-serif; text-decoration: none;
+    transition: background .15s;
+}
+.exp__btn:hover { background: #185C37; }
+.exp__btn.cargando { opacity: .7; pointer-events: none; }
+.exp__btn.cargando i::before { content: '\f110'; }
+.exp__btn.cargando i { animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+@media (max-width: 640px) {
+    .pnl__fechas { margin-left: 0; width: 100%; }
+    .pnl__fechas label { flex: 1; }
+}

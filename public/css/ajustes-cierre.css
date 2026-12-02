@@ -1,0 +1,112 @@
+/* =====================================================
+   LEDGERA · Ajustes después del cierre (RF-016)
+   Usa panel.css como base y los colores del tema (tema-cierre).
+   ===================================================== */
+
+.aju__msg { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: #FEF2F2; color: #B91C1C; font-weight: 600; }
+.aju__msg--ok { background: #ECFDF5; color: #047857; }
+
+.aju__bloque { margin-bottom: 30px; }
+.aju__bloque h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 1.15rem; font-weight: 800; color: var(--acento-oscuro); }
+.aju__bloque h2 i { color: var(--acento); }
+.aju__contador:not(:empty) { min-width: 26px; padding: 2px 9px; border-radius: 999px; background: #F59E0B; color: #fff; font-size: 13px; text-align: center; }
+.aju__tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.aju__vacio { margin: 0; padding: 18px; border: 1px dashed var(--borde); border-radius: 14px; color: var(--texto-suave); text-align: center; grid-column: 1 / -1; }
+
+/* ---------- Botones ---------- */
+.aju__btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px;
+    border: 0; border-radius: 12px; background: var(--acento); color: #fff; font: 700 15px Inter, Arial, sans-serif; cursor: pointer;
+    transition: transform .15s, opacity .15s;
+}
+.aju__btn:hover { transform: translateY(-1px); }
+.aju__btn:disabled { opacity: .55; cursor: wait; transform: none; }
+.aju__btn--sec { background: #fff; color: var(--acento-oscuro); border: 1px solid var(--borde); }
+.aju__btn--peq { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.aju__btn--peligro { background: #DC2626; }
+
+.aju__chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.aju__chip--pend { background: #FEF3C7; color: #92400E; }
+.aju__chip--ok { background: #D1FAE5; color: #065F46; }
+.aju__chip--no { background: #FEE2E2; color: #991B1B; }
+
+/* ---------- Tarjeta de cierre ---------- */
+.aju-cierre { padding: 16px; border: 1px solid var(--borde); border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(16, 24, 40, .04); }
+.aju-cierre__cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.aju-cierre__cab strong { display: block; color: var(--acento-oscuro); }
+.aju-cierre__cab small { color: var(--texto-suave); font-size: 13px; }
+.aju-cierre__nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.aju-cierre__nums div { display: flex; flex-direction: column; gap: 2px; }
+.aju-cierre__nums span { font-size: 12px; color: var(--texto-suave); }
+.aju-cierre__nums b { font-size: 15px; color: #1F2937; }
+.aju-cierre__corr { grid-column: 1 / -1; margin-top: 4px; padding: 8px 12px; border-radius: 10px; background: var(--claro); }
+b.ok { color: #047857 !important; }
+b.falta { color: #DC2626 !important; }
+b.sobra { color: #B45309 !important; }
+b.tachado { color: var(--texto-suave) !important; text-decoration: line-through; font-weight: 500; }
+
+/* ---------- Tarjeta de ajuste ---------- */
+.aju-item { padding: 14px 16px; border: 1px solid var(--borde); border-left: 4px solid var(--borde); border-radius: 14px; background: #fff; }
+.aju-item--pend { border-left-color: #F59E0B; }
+.aju-item--ok { border-left-color: #10B981; }
+.aju-item--no { border-left-color: #EF4444; }
+.aju-item__cab { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; color: var(--acento-oscuro); }
+.aju-item p { margin: 4px 0; }
+.aju-item__det { font-weight: 600; color: #1F2937; }
+.aju-item__meta { font-size: 13px; color: var(--texto-suave); }
+.aju-item__efecto { font-size: 13px; font-weight: 700; color: var(--acento-oscuro); }
+.aju-item__acc { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* ---------- Ventanas ---------- */
+.aju-modal { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .55); }
+.aju-modal[hidden] { display: none; }
+.aju-modal__caja {
+    width: min(520px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; padding: 24px;
+    border-radius: 20px; background: #fff; box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+}
+.aju-modal__caja h2 { margin: 0; color: var(--acento-oscuro); font-size: 1.3rem; }
+.aju-modal__sub { margin: 4px 0 16px; color: var(--texto-suave); font-size: 14px; }
+.aju-modal__caja label { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 700; color: #374151; }
+.aju-modal__caja input[type="text"], .aju-modal__caja input[type="password"], .aju-modal__caja select {
+    width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 12px;
+    background: var(--suave); font: 500 16px Inter, Arial, sans-serif; color: #1F2937; box-sizing: border-box;
+}
+.aju-modal__caja input:focus, .aju-modal__caja select:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+.aju-modal__botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+.aju__tipos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.aju__tipos button {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px;
+    border: 2px solid var(--borde); border-radius: 14px; background: #fff; cursor: pointer; text-align: center;
+    font-family: Inter, Arial, sans-serif; color: #374151; transition: border-color .15s, background .15s;
+}
+.aju__tipos button i { font-size: 20px; color: var(--acento); }
+.aju__tipos button strong { font-size: 14px; }
+.aju__tipos button span { font-size: 12px; color: var(--texto-suave); }
+.aju__tipos button.activo { border-color: var(--acento); background: var(--claro); }
+.aju__tipos button:disabled { opacity: .4; cursor: not-allowed; }
+
+.aju__monto { position: relative; }
+.aju__monto span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--texto-suave); }
+.aju__monto input { padding-left: 30px !important; font-size: 20px !important; font-weight: 700 !important; }
+
+.aju__medios { display: flex; flex-wrap: wrap; gap: 6px; }
+.aju__medios button { min-height: 40px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 999px; background: #fff; font: 600 14px Inter, Arial, sans-serif; cursor: pointer; }
+.aju__medios button.activo { border-color: var(--acento); background: var(--acento); color: #fff; }
+
+.aju__efecto { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--claro); font-size: 14px; color: #1F2937; }
+.aju__efecto--ok { background: #ECFDF5; }
+.aju__efecto--falta { background: #FEF2F2; }
+.aju__efecto--sobra { background: #FFFBEB; }
+.aju__check { display: flex !important; align-items: center; gap: 8px; font-weight: 600 !important; cursor: pointer; }
+.aju__check input { width: 20px; height: 20px; accent-color: var(--acento); }
+.aju__error { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: #FEF2F2; color: #B91C1C; font-weight: 600; font-size: 14px; }
+
+@media (max-width: 560px) {
+    .aju__tarjetas { grid-template-columns: 1fr; }
+    .aju__tipos { grid-template-columns: 1fr; }
+    .aju__tipos button { flex-direction: row; justify-content: flex-start; text-align: left; }
+    .aju__tipos button span { display: none; }
+    .aju-modal { align-items: end; padding: 0; }
+    .aju-modal__caja { border-radius: 20px 20px 0 0; }
+}

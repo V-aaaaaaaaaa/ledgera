@@ -34,7 +34,7 @@ sin tecnicismos y respuesta del servidor en menos de 500 ms. Sin conexión no se
 ## Roles (3, fijos)
 - **Administrador**: gestiona puestos y cuentas de los tres roles. **Nunca ve datos comerciales** (ventas, inventario, cartera, egresos, caja).
   No tiene puesto. No puede desactivar su propia cuenta ni al último Administrador activo.
-- **Dueño**: un solo Dueño activo por puesto. Todo lo del Vendedor más: dashboard del puesto, costos y saldos de proveedores, pagar proveedores,
+- **Dueño**: un solo Dueño activo por puesto. Todo lo del Vendedor más: dashboard del puesto, costos y saldos de proveedores, registrar pagos a proveedores (solo el registro; el dinero no se paga desde la página),
   cambiar stock mínimo y precio del día, corrección de conteo, anular, "Mi equipo" (crear Vendedores y restablecer sus claves), reportes y exportar .xlsx,
   ajustes sobre días cerrados (con clave y justificación).
 - **Vendedor**: ventas, fiado y abonos, inventario (consultar, registrar facturas de compra, mermas y devoluciones), egresos solo de
@@ -87,13 +87,13 @@ Una rama de git por módulo. El archivo `.env` y `vendor/` nunca se suben. Pedir
 - Un controlador por módulo; el del Administrador va en `app/Http/Controllers/Admin/`.
 - Orden de trabajo del equipo: una persona termina Administrador (Usuarios y Puestos); otra termina la parte operativa (Ventas, Inventario y Fiado);
   cuando la parte operativa esté lista se agregan las pantallas y permisos exclusivos del Dueño.
-- Cambios de base de datos: script SQL numerado en `database/sql/` (se corren en orden) y avisar al otro integrante; cada uno tiene su MySQL local.
+- Cambios de base de datos: se editan directamente en el archivo único `database/sql/ledgera.sql` (no crear scripts numerados) y avisar al otro integrante para que lo vuelva a ejecutar; cada uno tiene su MySQL local.
 - Antes de unir una rama a `main`: probar con los tres roles y escribiendo a mano las URL de otro rol (debe rechazarlas).
 
 ## Auditoría
 - Toda acción sensible sobre cuentas, puestos y accesos llama `Auditoria::registrar('CODIGO', $idAfectado, $idPuesto, 'detalle')` (modelo `App\Models\Auditoria`).
   Los códigos válidos y su texto están en `Auditoria::ACCIONES`; al crear una acción nueva se agrega ahí. Nunca se guardan IP ni datos comerciales.
-- La tabla se crea con `database/sql/001_auditoria.sql` (se corre una vez en Workbench). Si la tabla no existe, registrar() no rompe nada: solo anota en el log.
+- La tabla se crea con `database/sql/ledgera.sql`. Si la tabla no existe, registrar() no rompe nada: solo anota en el log.
 - Pantalla del Administrador: `/admin/auditoria` (`Admin\AuditoriaController`). Los ajustes sobre jornadas cerradas serán una auditoría aparte, visible para el Dueño de su puesto.
 
 ## Colores y tema (cada módulo tiene su color)
@@ -108,5 +108,5 @@ Una rama de git por módulo. El archivo `.env` y `vendor/` nunca se suben. Pedir
 ## Incidencias (soporte)
 - Dueño y Vendedor reportan desde el menú del perfil del inicio ("Reportar un problema": módulo, gravedad y descripción) → `IncidenciaController@store`.
 - El Administrador las atiende en la pestaña "Incidencias" de Auditoría y soporte (`Admin\IncidenciaController`): cambia estado (Abierta, En proceso, Resuelta) e impacto (Alto, Medio, Bajo).
-- Tabla: `database/sql/002_incidencias.sql`. La lista de módulos que se pueden elegir está en `Incidencia::MODULOS`; al crear un módulo nuevo se agrega ahí.
+- Tabla: `database/sql/ledgera.sql`. La lista de módulos que se pueden elegir está en `Incidencia::MODULOS`; al crear un módulo nuevo se agrega ahí.
 - Versión mínima a propósito: sin adjuntos, comentarios ni notificaciones.

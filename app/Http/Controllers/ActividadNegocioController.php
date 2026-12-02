@@ -26,14 +26,15 @@ class ActividadNegocioController extends Controller
 
     public const TIPOS = [
         'Venta', 'Venta anulada', 'Abono', 'Egreso', 'Entrada de mercancía',
-        'Ajuste de inventario', 'Apertura de caja', 'Cierre de caja', 'Cierre del puesto', 'Cambio', 'Ingreso',
+        'Ajuste de inventario', 'Apertura de caja', 'Cierre de caja', 'Cierre del puesto', 'Ajuste de cierre', 'Cambio', 'Ingreso',
     ];
 
     private const POR_PAGINA = 30;
     private const MAX_DIAS = 92;   // rango máximo para que la consulta no se vuelva pesada
 
     // Estas acciones de auditoría ya salen desde su propia tabla (no se repiten)
-    private const ACCIONES_REPETIDAS = ['CAJA_ABIERTA', 'CAJA_CERRADA', 'EGRESO_REGISTRADO', 'CIERRE_PUESTO', 'AJUSTE_INVENTARIO'];
+    private const ACCIONES_REPETIDAS = ['CAJA_ABIERTA', 'CAJA_CERRADA', 'EGRESO_REGISTRADO', 'CIERRE_PUESTO', 'AJUSTE_INVENTARIO',
+        'AJUSTE_CIERRE_SOLICITADO', 'AJUSTE_CIERRE_APROBADO', 'AJUSTE_CIERRE_RECHAZADO'];
 
     // Acciones de la auditoría que se muestran como "Ingreso" (entradas al sistema)
     private const ACCIONES_INGRESO = ['INGRESO', 'LOGIN_FALLIDO', 'LOGIN_RECHAZADO', 'CUENTA_BLOQUEADA'];
@@ -51,19 +52,41 @@ class ActividadNegocioController extends Controller
         $tipos = array_values(array_intersect((array) $request->query('tipos', []), self::TIPOS));
         $usuario = $request->integer('usuario') ?: null;
         $buscar = trim((string) $request->query('buscar', ''));
+        $soloAlertas = $request->boolean('alertas');
 
         $union = $this->movimientos($puesto, $desde, $hasta, $tipos);
 
         if (!$union) {
-            return response()->json(['ok' => true, 'filas' => [], 'resumen' => [], 'hay_mas' => false, 'equipo' => $this->equipo($puesto)]);
+            return response()->json(['ok' => true, 'filas' => [], 'resumen' => [], 'hay_mas' => false, 'por_dia' => [], 'equipo' => $this->equipo($puesto)]);
         }
 
         $base = DB::query()->fromSub($union, 'm')
             ->when($usuario, fn ($q) => $q->where('m.id_usuario', $usuario))
             ->when($buscar !== '', fn ($q) => $q->where('m.detalle', 'like', '%' . $buscar . '%'));
 
+        // Resumen sin el filtro de "solo para revisar" (así las tarjetas siempre muestran todo)
+        $todo = clone $base;
+        if ($soloAlertas) {
+            $base->where('m.alerta', 1);
+        }
+
+        // Para la gráfica: ventas, egresos y cantidad de movimientos por día
+        $porDia = (clone $todo)
+            ->selectRaw("DATE(m.fecha) AS dia, COUNT(*) AS movimientos,
+                SUM(CASE WHEN m.tipo = 'Venta' THEN m.monto ELSE 0 END) AS ventas,
+                SUM(CASE WHEN m.tipo = 'Egreso' THEN m.monto ELSE 0 END) AS egresos")
+            ->groupBy(DB::raw('DATE(m.fecha)'))
+            ->orderBy('dia')
+            ->get()
+            ->map(fn ($d) => [
+                'dia' => Carbon::parse($d->dia)->format('d/m'),
+                'movimientos' => (int) $d->movimientos,
+                'ventas' => (float) $d->ventas,
+                'egresos' => (float) $d->egresos,
+            ]);
+
         // Resumen por tipo (con los mismos filtros)
-        $resumen = (clone $base)
+        $resumen = (clone $todo)
             ->selectRaw('m.tipo, COUNT(*) AS cantidad, SUM(m.monto) AS total, SUM(m.alerta) AS alertas')
             ->groupBy('m.tipo')
             ->get()
@@ -90,6 +113,7 @@ class ActividadNegocioController extends Controller
             'filas' => $filas->take(self::POR_PAGINA)->map(fn ($f) => $this->paraPantalla($f))->values(),
             'resumen' => $resumen,
             'hay_mas' => $hayMas,
+            'por_dia' => $porDia,
             'equipo' => $this->equipo($puesto),
         ]);
     }
@@ -98,7 +122,7 @@ class ActividadNegocioController extends Controller
 
     // Arma un UNION con cada tipo de movimiento. Cada parte filtra por puesto y fechas
     // (así aprovecha los índices de cada tabla). Todas devuelven las mismas columnas.
-    private function movimientos(int $puesto, string $desde, string $hasta, array $tipos): ?Builder
+    public function movimientos(int $puesto, string $desde, string $hasta, array $tipos): ?Builder
     {
         $quiere = fn (string ...$t) => empty($tipos) || count(array_intersect($t, $tipos)) > 0;
         $partes = [];
@@ -219,6 +243,28 @@ class ActividadNegocioController extends Controller
                     IF(cp.cajas_con_descuadre > 0, 1, 0) AS alerta, NULL AS codigo");
         }
 
+        if ($quiere('Ajuste de cierre')) {
+            // Siempre es alerta: alguien corrigió plata de un cierre ya hecho
+            $partes[] = DB::table('ajustes_post_cierre as ap')
+                ->join('cierres_caja as cc', 'cc.id_cierre', '=', 'ap.id_cierre')
+                ->join('usuarios as uc', 'uc.id_usuario', '=', 'cc.id_usuario')
+                ->leftJoin('usuarios as ur', 'ur.id_usuario', '=', 'ap.id_resolutor')
+                ->where('ap.id_puesto', $puesto)
+                ->whereBetween('ap.fecha_solicitud', [$desde, $hasta])
+                ->selectRaw("ap.fecha_solicitud AS fecha, 'Ajuste de cierre' AS tipo, ap.id_solicitante AS id_usuario,
+                    CONCAT(CASE ap.tipo WHEN 'Correccion_conteo' THEN 'Corrección del conteo'
+                                        WHEN 'Egreso_omitido' THEN 'Gasto que no se registró'
+                                        ELSE 'Corrección de un gasto' END,
+                        ' · Caja de ', uc.nombre_completo, ' (', DATE_FORMAT(cc.fecha_registro, '%d/%m'), ')',
+                        ' · $', {$pesos('ap.valor_anterior')}, ' → $', {$pesos('ap.valor_nuevo')},
+                        ' · ', ap.motivo,
+                        CASE ap.estado WHEN 'Pendiente' THEN ' · Esperando aprobación'
+                                       WHEN 'Aprobado' THEN CONCAT(' · Aprobado por ', COALESCE(ur.nombre_completo, ''))
+                                       ELSE CONCAT(' · Rechazado por ', COALESCE(ur.nombre_completo, ''),
+                                                   ': ', COALESCE(ap.motivo_rechazo, '')) END) AS detalle,
+                    ap.valor_nuevo AS monto, ap.medio_pago AS medio, 1 AS alerta, NULL AS codigo");
+        }
+
         if ($quiere('Cambio', 'Ingreso')) {
             $ingreso = "'" . implode("','", self::ACCIONES_INGRESO) . "'";
             $partes[] = DB::table('auditoria as au')
@@ -250,7 +296,7 @@ class ActividadNegocioController extends Controller
         return $union;
     }
 
-    private function paraPantalla($f): array
+    public function paraPantalla($f): array
     {
         // Los cambios muestran el texto de la acción (ej.: "Registró un proveedor") + su detalle
         $detalle = $f->detalle;

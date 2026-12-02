@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Auditoria;
 use App\Services\InventarioService;
+use App\Support\Cifrado;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,7 @@ class CatalogoController extends Controller
             ]);
             if ($id !== false) {
                 abort_unless($productosFiltro->contains(
-                    fn ($p) => (int) $p->id_producto === $id
+                    fn($p) => (int) $p->id_producto === $id
                 ), 404);
                 $productoFiltro = $id;
             }
@@ -71,10 +72,14 @@ class CatalogoController extends Controller
         if ($tipo === 'clientes') {
             $consulta->when($buscar !== '', function ($q) use ($buscar) {
                 $q->where(function ($q) use ($buscar) {
-                    $q->where('nombre_completo', 'like', "%{$buscar}%")
-                        ->orWhere('telefono', 'like', "%{$buscar}%");
+                    $q->where('nombre_completo', 'like', "%{$buscar}%");
+
+                    // El teléfono está cifrado: se busca por el número completo (huella)
+                    if ($huella = Cifrado::huella($buscar)) {
+                        $q->orWhere('telefono_hash', $huella);
+                    }
                 });
-            })->when($estado, fn ($q) => $q->where('estado', $estado));
+            })->when($estado, fn($q) => $q->where('estado', $estado));
             $saldos = DB::table('v_creditos_saldo')
                 ->where('id_puesto', $puesto)
                 ->where('saldo_pendiente', '>', 0)
@@ -94,7 +99,7 @@ class CatalogoController extends Controller
                                 ->where('t.nombre_tipo', 'like', "%{$buscar}%");
                         });
                 });
-            })->when($estado, fn ($q) => $q->where('estado', $estado));
+            })->when($estado, fn($q) => $q->where('estado', $estado));
         }
         $registros = $consulta
             ->orderBy($cfg['nombre'])
@@ -103,6 +108,12 @@ class CatalogoController extends Controller
             ->withQueryString();
         $registros->through(function ($fila) use ($cfg, $saldos) {
             $fila->saldo = $saldos->get($fila->{$cfg['id']}, 0);
+
+            if (property_exists($fila, 'telefono')) {
+                $fila->telefono = Cifrado::descifrar($fila->telefono);
+                unset($fila->telefono_hash);
+            }
+
             return $fila;
         });
         $total = DB::table($tipo)->where('id_puesto', $puesto)->count();
@@ -166,16 +177,23 @@ class CatalogoController extends Controller
             ->join('productos as p', 'p.id_producto', '=', 't.id_producto')
             ->where('p.id_puesto', $puesto)
             ->select([
-                'i.id_inventario', 'i.id_tipo', 'p.id_producto', 'p.nombre_producto',
-                't.nombre_tipo', 'i.unidad_comercial', 'i.stock_actual',
-                'i.stock_minimo', 'i.precio_venta_diario', 'p.estado',
+                'i.id_inventario',
+                'i.id_tipo',
+                'p.id_producto',
+                'p.nombre_producto',
+                't.nombre_tipo',
+                'i.unidad_comercial',
+                'i.stock_actual',
+                'i.stock_minimo',
+                'i.precio_venta_diario',
+                'p.estado',
             ]);
     }
 
     private function existencias(int $puesto, string $buscar, ?string $estado, ?int $productoFiltro = null)
     {
         return $this->consultaInventario($puesto)
-            ->when($productoFiltro !== null, fn ($q) => $q->where('p.id_producto', $productoFiltro))
+            ->when($productoFiltro !== null, fn($q) => $q->where('p.id_producto', $productoFiltro))
             ->when($buscar !== '', function ($q) use ($buscar) {
                 $q->where(function ($q) use ($buscar) {
                     $q->where('p.nombre_producto', 'like', "%{$buscar}%")
@@ -183,7 +201,7 @@ class CatalogoController extends Controller
                         ->orWhere('i.unidad_comercial', 'like', "%{$buscar}%");
                 });
             })
-            ->when($estado, fn ($q) => $q->where('p.estado', $estado))
+            ->when($estado, fn($q) => $q->where('p.estado', $estado))
             ->orderBy('p.nombre_producto')
             ->orderBy('t.nombre_tipo')
             ->orderBy('i.unidad_comercial')
@@ -217,9 +235,16 @@ class CatalogoController extends Controller
                 });
             })
             ->select([
-                'e.id_entrada', 'e.id_proveedor', 'e.documento_soporte', 'e.fecha_entrada',
-                'pr.nombre_razon_social', 's.total_calculado', 's.valor_acordado',
-                's.pagado', 's.saldo_pendiente', 's.estado_pago',
+                'e.id_entrada',
+                'e.id_proveedor',
+                'e.documento_soporte',
+                'e.fecha_entrada',
+                'pr.nombre_razon_social',
+                's.total_calculado',
+                's.valor_acordado',
+                's.pagado',
+                's.saldo_pendiente',
+                's.estado_pago',
             ])
             ->orderByDesc('e.fecha_entrada')
             ->orderByDesc('e.id_entrada')
@@ -235,8 +260,14 @@ class CatalogoController extends Controller
             ->whereIn('d.id_entrada', $entradas->pluck('id_entrada'))
             ->orderBy('d.id_detalle_entrada')
             ->get([
-                'd.id_entrada', 'd.id_inventario', 'p.nombre_producto', 't.nombre_tipo',
-                'i.unidad_comercial', 'd.cantidad_recibida', 'd.costo_unitario', 'd.subtotal',
+                'd.id_entrada',
+                'd.id_inventario',
+                'p.nombre_producto',
+                't.nombre_tipo',
+                'i.unidad_comercial',
+                'd.cantidad_recibida',
+                'd.costo_unitario',
+                'd.subtotal',
             ])
             ->groupBy('id_entrada');
         return $entradas->through(function ($entrada) use ($detalles) {
@@ -258,8 +289,14 @@ class CatalogoController extends Controller
         try {
             DB::transaction(function () use ($datos, $puesto, $actor) {
                 $id = DB::table('clientes')->insertGetId($datos, 'id_cliente');
-                Auditoria::registrar('CLIENTE_CREADO', $id, $puesto, 'Registro de catálogo',
-                    $actor->id_usuario, 'clientes');
+                Auditoria::registrar(
+                    'CLIENTE_CREADO',
+                    $id,
+                    $puesto,
+                    'Registro de catálogo',
+                    $actor->id_usuario,
+                    'clientes'
+                );
             });
         } catch (QueryException $e) {
             return $this->errorDuplicado($e);
@@ -284,9 +321,17 @@ class CatalogoController extends Controller
                 $anterior = (clone $consulta)->lockForUpdate()->first();
                 abort_if(!$anterior, 404);
                 $consulta->update($datos);
-                Auditoria::registrar(strtoupper($cfg['singular']) . '_EDITADO', $id, $puesto,
-                    'Actualización de catálogo', $actor->id_usuario, $tipo,
-                    array_intersect_key((array) $anterior, $datos), $datos);
+
+                Auditoria::registrar(
+                    strtoupper($cfg['singular']) . '_EDITADO',
+                    $id,
+                    $puesto,
+                    'Actualización de catálogo',
+                    $actor->id_usuario,
+                    $tipo,
+                    $this->paraAuditoria(array_intersect_key((array) $anterior, $datos)),
+                    $this->paraAuditoria($datos)
+                );
             }, 3);
         } catch (QueryException $e) {
             return $this->errorDuplicado($e);
@@ -314,9 +359,16 @@ class CatalogoController extends Controller
                 return;
             }
             $consulta->update(['estado' => $estado]);
-            Auditoria::registrar(strtoupper($cfg['singular']) . ($estado === 'Activo' ? '_ACTIVADO' : '_DESACTIVADO'),
-                $id, $puesto, 'Cambio de estado', $actor->id_usuario, $tipo,
-                ['estado' => $fila->estado], ['estado' => $estado]);
+            Auditoria::registrar(
+                strtoupper($cfg['singular']) . ($estado === 'Activo' ? '_ACTIVADO' : '_DESACTIVADO'),
+                $id,
+                $puesto,
+                'Cambio de estado',
+                $actor->id_usuario,
+                $tipo,
+                ['estado' => $fila->estado],
+                ['estado' => $estado]
+            );
         }, 3);
         return back()->with('success', 'Estado actualizado correctamente.');
     }
@@ -339,7 +391,9 @@ class CatalogoController extends Controller
         }
         $reglas = [
             'nombre' => [
-                'required', 'string', 'min:2',
+                'required',
+                'string',
+                'min:2',
                 $tipo === 'productos' ? 'max:100' : 'max:150',
                 'regex:/\p{L}/u',
                 $tipo === 'clientes'
@@ -371,7 +425,11 @@ class CatalogoController extends Controller
         $datos = [$cfg['nombre'] => $v['nombre']];
         // Los productos solo permiten modificar su nombre.
         if ($tipo === 'clientes') {
-            $datos['telefono'] = $v['telefono'];
+
+            // AES-256 (Ley 1581) + huella para no repetir teléfonos y poder buscar
+            $datos['telefono'] = Cifrado::cifrar($v['telefono']);
+            $datos['telefono_hash'] = Cifrado::huella($v['telefono']);
+
             if ($esDueno) {
                 $datos['plazo_credito_dias'] = $v['plazo'];
             } elseif ($creando) {
@@ -381,6 +439,18 @@ class CatalogoController extends Controller
                 $datos['consentimiento_datos'] = now();
             }
         }
+        return $datos;
+    }
+
+    // La auditoría nunca guarda el teléfono completo ni cifrado: solo los últimos 4 dígitos
+    private function paraAuditoria(array $datos): array
+    {
+        unset($datos['telefono_hash']);
+
+        if (array_key_exists('telefono', $datos)) {
+            $datos['telefono'] = Cifrado::enmascarar($datos['telefono']);
+        }
+
         return $datos;
     }
 
