@@ -1,37 +1,19 @@
--- =====================================================================
--- LEDGERA · BASE DE DATOS COMPLETA
--- Un solo archivo: crea la base 'ledgera' con todas sus tablas, vistas,
--- reglas y datos de prueba.
---
--- CÓMO USARLO (MySQL Workbench / XAMPP)
---   1. Abrir este archivo y ejecutarlo completo con el rayo (⚡).
---   2. En la terminal del proyecto:  php artisan ledgera:cifrar-datos
+
+--   Nota: En la terminal del proyecto:  php artisan ledgera:cifrar-datos
 --      (cifra con AES-256 las cédulas y teléfonos de los datos de prueba).
---   ⚠ BORRA la base 'ledgera' y la crea de nuevo: se pierden los datos.
---     Úsalo solo en el PC de desarrollo.
+
 --
--- CÓMO SE MANTIENE
---   Cuando haya un cambio en la base, se edita AQUÍ MISMO (en la tabla que
---   corresponda), no en archivos aparte.
---
--- REGLAS DE DISEÑO (para sustentación)
+-- REGLAS DE DISEÑO:
 --  R1. Ningún dato derivado se guarda a mano (saldos, estados de pago, saldo de
 --      crédito): se calculan en vistas. Excepciones aceptadas y justificadas:
 --      stock_actual, id_puesto en tablas transaccionales, jornadas_caja.estado,
 --      stock_antes/stock_despues, valor_acordado (ver comentarios).
---  R2. Aislamiento por puesto (RF-002 c.7): toda tabla transaccional lleva
+--  R2. Aislamiento por puesto (RF-002): toda tabla transaccional lleva
 --      id_puesto y sus FK son COMPUESTAS (id, id_puesto). La BD impide mezclar puestos.
 --  R3. Registros financieros inmutables: abonos, cierres, ajustes y auditoría no
 --      se editan ni se borran (triggers). Las correcciones son filas nuevas.
 --  R4. La lógica transaccional vive en Laravel (DB::transaction + lockForUpdate).
 --      La BD garantiza integridad estructural, no flujos.
---
--- CONTENIDO
---   1. Seguridad, maestros, productos, caja, ventas, fiado, egresos, auditoría
---   2. Vistas (cálculos)
---   3. Cierre del puesto (consolidado del día)
---   4. Ajustes después del cierre (RF-016)
---   5. Datos de prueba (catálogo real de Corabastos y 9 días de operación que cuadran)
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -39,12 +21,11 @@ DROP DATABASE IF EXISTS ledgera;
 CREATE DATABASE ledgera CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE ledgera;
 
--- ============================ SEGURIDAD ============================
 CREATE TABLE puestos (
   id_puesto        INT AUTO_INCREMENT PRIMARY KEY,
   nombre_puesto    VARCHAR(100) NOT NULL,
   ubicacion_bodega VARCHAR(100) NOT NULL DEFAULT 'Bodega 21 - Corabastos',
-  umbral_descuadre DECIMAL(12,2) NOT NULL DEFAULT 1000.00,   -- RF-015 c.4
+  umbral_descuadre DECIMAL(12,2) NOT NULL DEFAULT 1000.00,   
   estado           ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
   fecha_creacion   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uk_puesto_nombre_bodega UNIQUE (nombre_puesto, ubicacion_bodega),
@@ -62,8 +43,7 @@ CREATE TABLE usuarios (
   num_identificacion_hash CHAR(64) NULL,
   password_hash      VARCHAR(255) NOT NULL,
   rol                ENUM('Administrador','Dueno','Vendedor') NOT NULL,
-  -- Vendedor de confianza: recibe algunos poderes del Dueño (pagar y gestionar
-  -- proveedores, gestionar productos, ajustes del cierre). Lo activa el Dueño.
+  -- Vendedor de encargado: recibe algunos poderes del Dueño 
   es_encargado       BOOLEAN  NOT NULL DEFAULT FALSE,
   encargado_desde    DATETIME NULL,
   estado             ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
@@ -85,7 +65,6 @@ CREATE TABLE usuarios (
     (rol IN ('Dueno','Vendedor') AND id_puesto IS NOT NULL))
 ) ENGINE=InnoDB COMMENT='Usuarios y roles';
 
--- ============================ MAESTROS =============================
 CREATE TABLE proveedores (
   id_proveedor         INT AUTO_INCREMENT PRIMARY KEY,
   id_puesto            INT NOT NULL,
@@ -141,8 +120,6 @@ CREATE TABLE inventario_calidades (
   id_inventario       INT AUTO_INCREMENT PRIMARY KEY,
   id_tipo             INT NOT NULL,
   unidad_comercial    VARCHAR(30) NOT NULL,          -- presentación: bulto, canastilla, kilo...
-  -- Saldo materializado (desnormalización aceptada: RNF-010 < 500 ms y lock por fila).
-  -- Solo lo modifica Laravel dentro de una transacción; puede ser negativo (RF-010).
   stock_actual        INT NOT NULL DEFAULT 0,
   stock_minimo        INT NOT NULL DEFAULT 0,
   precio_venta_diario DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -152,19 +129,16 @@ CREATE TABLE inventario_calidades (
   CONSTRAINT chk_inv_precio CHECK (precio_venta_diario >= 0)
 ) ENGINE=InnoDB COMMENT='Inventario por presentación de cada tipo';
 
--- ============================ CAJA: JORNADA (RF-020) ===============
+
 CREATE TABLE jornadas_caja (
   id_jornada          INT AUTO_INCREMENT PRIMARY KEY,
   id_puesto           INT NOT NULL,
   id_usuario_apertura INT NOT NULL,
   efectivo_inicial    DECIMAL(12,2) NOT NULL,
-  efectivo_sugerido   DECIMAL(12,2) NULL,        -- precargado del último cierre (RF-020 c.1)
-  -- 'estado' es redundante con la existencia de un cierre, pero habilita el UNIQUE de
-  -- "una caja abierta por persona". Lo pasa a 'Cerrada' el trigger de cierres_caja.
+  efectivo_sugerido   DECIMAL(12,2) NULL,        -- precargado del último cierre 
   estado              ENUM('Abierta','Cerrada') NOT NULL DEFAULT 'Abierta',
   fecha_apertura      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  fecha_operativa     DATE GENERATED ALWAYS AS (DATE(fecha_apertura)) STORED,  -- RF-020 c.2
-  -- Cajas independientes: cada persona tiene su propia caja; solo una abierta a la vez
+  fecha_operativa     DATE GENERATED ALWAYS AS (DATE(fecha_apertura)) STORED,  
   abierta_usuario     INT GENERATED ALWAYS AS (IF(estado = 'Abierta', id_usuario_apertura, NULL)) VIRTUAL,
   CONSTRAINT uk_jornada_abierta_usuario UNIQUE (abierta_usuario),
   CONSTRAINT uk_jornada_id_puesto   UNIQUE (id_jornada, id_puesto),
@@ -204,7 +178,6 @@ CREATE TABLE detalle_entrada (
   CONSTRAINT chk_detent CHECK (cantidad_recibida > 0 AND costo_unitario > 0)
 ) ENGINE=InnoDB COMMENT='Líneas de la factura de compra';
 
--- ============================ VENTAS Y FIADO =======================
 CREATE TABLE ventas (
   id_venta       INT AUTO_INCREMENT PRIMARY KEY,
   id_puesto      INT NOT NULL,
@@ -246,8 +219,6 @@ CREATE TABLE detalle_venta (
   CONSTRAINT chk_detven CHECK (cantidad_vendida > 0 AND precio_unitario > 0)
 ) ENGINE=InnoDB COMMENT='Líneas de la venta';
 
--- Cliente y monto salen de la venta (no se repiten aquí). Se guarda solo lo que
--- NO es derivable: el plazo vigente al momento de la venta (RF-005 c.3, RF-013 c.5).
 CREATE TABLE creditos_cliente (
   id_credito        INT AUTO_INCREMENT PRIMARY KEY,
   id_venta          INT NOT NULL,
@@ -282,7 +253,7 @@ CREATE TABLE abonos_cartera (
   CONSTRAINT chk_abono CHECK (monto_recibido > 0 AND monto_aplicado >= 0 AND monto_aplicado <= monto_recibido)
 ) ENGINE=InnoDB COMMENT='Abonos inmutables';
 
-CREATE TABLE abonos_correcciones (               -- RF-025
+CREATE TABLE abonos_correcciones (               
   id_correccion     INT AUTO_INCREMENT PRIMARY KEY,
   id_abono_original INT NOT NULL,
   id_abono_nuevo    INT NULL,
@@ -303,7 +274,6 @@ CREATE TABLE abonos_correcciones (               -- RF-025
       AND (id_abono_nuevo IS NULL OR id_abono_nuevo <> id_abono_original))
 ) ENGINE=InnoDB COMMENT='Reversión de abonos sin borrar el original';
 
--- ============================ EGRESOS (RF-014) =====================
 CREATE TABLE egresos_caja (
   id_egreso    INT AUTO_INCREMENT PRIMARY KEY,
   id_puesto    INT NOT NULL,
@@ -329,8 +299,7 @@ CREATE TABLE egresos_caja (
   INDEX idx_egresos_jornada (id_jornada)
 ) ENGINE=InnoDB COMMENT='Salidas de dinero';
 
--- Un egreso cubre varias facturas (RF-014 c.3-4).
--- Reglas en Laravel: sum(monto_aplicado) = egreso.monto; la entrada es del mismo proveedor;
+-- sum(monto_aplicado) = egreso.monto; la entrada es del mismo proveedor;
 -- monto_aplicado <= saldo vigente (bloquear la fila de entradas_mercancia con lockForUpdate).
 CREATE TABLE pagos_proveedor_detalle (
   id_pago_detalle INT AUTO_INCREMENT PRIMARY KEY,
@@ -343,14 +312,13 @@ CREATE TABLE pagos_proveedor_detalle (
   CONSTRAINT chk_pagodet CHECK (monto_aplicado > 0)
 ) ENGINE=InnoDB COMMENT='Aplicación de un egreso a facturas de compra';
 
--- ============================ INVENTARIO: AJUSTES (RF-008) =========
 CREATE TABLE ajustes_inventario (
   id_ajuste     INT AUTO_INCREMENT PRIMARY KEY,
   id_inventario INT NOT NULL,
   id_usuario    INT NOT NULL,
   tipo_ajuste   ENUM('Merma','Devolucion','Correccion_conteo') NOT NULL,
   cantidad      INT NOT NULL,
-  stock_antes   INT NOT NULL,                    -- hecho histórico (kardex), no derivable después
+  stock_antes   INT NOT NULL,                    -- hecho histórico, no derivable después
   stock_despues INT NOT NULL,
   motivo        VARCHAR(255) NOT NULL,
   fecha_ajuste  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -360,13 +328,12 @@ CREATE TABLE ajustes_inventario (
       AND CHAR_LENGTH(TRIM(motivo)) > 0)
 ) ENGINE=InnoDB COMMENT='Mermas, devoluciones y correcciones de conteo';
 
--- ============================ CIERRE DE CAJA (RF-015) ==============
 CREATE TABLE cierres_caja (
   id_cierre         INT AUTO_INCREMENT PRIMARY KEY,
   id_jornada        INT NOT NULL,
   id_puesto         INT NOT NULL,
   id_usuario        INT NOT NULL,
-  efectivo_esperado DECIMAL(12,2) NOT NULL,      -- foto de lo que vio el usuario al cerrar
+  efectivo_esperado DECIMAL(12,2) NOT NULL,      
   efectivo_contado  DECIMAL(12,2) NOT NULL,
   umbral_aplicado   DECIMAL(12,2) NOT NULL,
   explicacion       VARCHAR(500) NULL,
@@ -383,7 +350,6 @@ CREATE TABLE cierres_caja (
       OR (explicacion IS NOT NULL AND CHAR_LENGTH(TRIM(explicacion)) > 0))
 ) ENGINE=InnoDB COMMENT='Cierre inmutable, 1:1 con jornada';
 
--- ============================ AUDITORÍA E INCIDENCIAS ==============
 -- Sin dirección IP: es dato personal (Ley 1581) y el diseño original (001) la excluía.
 CREATE TABLE auditoria (
   id_auditoria   BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -403,7 +369,7 @@ CREATE TABLE auditoria (
   INDEX idx_aud_fecha (fecha)
 ) ENGINE=InnoDB COMMENT='Solo INSERT (RSM-007)';
 
-CREATE TABLE incidencias (                       -- RSM-002 / RSM-003
+CREATE TABLE incidencias (                       
   id_incidencia       INT AUTO_INCREMENT PRIMARY KEY,
   id_usuario          INT NOT NULL,
   id_puesto           INT NULL,
@@ -471,8 +437,8 @@ SELECT s.id_credito, s.id_puesto, cl.nombre_completo, cl.telefono,
 FROM v_creditos_saldo s JOIN clientes cl ON cl.id_cliente = s.id_cliente
 WHERE s.estado_credito = 'Pendiente' AND s.fecha_vencimiento < CURDATE();
 
--- Efectivo esperado por jornada (RF-015 c.1). Un abono revertido sigue contando en SU jornada;
--- la reversión resta en la jornada donde se registra la corrección (RF-025 c.6).
+-- Efectivo esperado por jornada. Un abono revertido sigue contando en SU jornada;
+-- la reversión resta en la jornada donde se registra la corrección.
 CREATE VIEW v_efectivo_jornada AS
 SELECT t.*,
        t.efectivo_inicial + t.ventas_efectivo + t.abonos_efectivo
@@ -506,8 +472,7 @@ JOIN productos p      ON p.id_producto = t.id_producto
 WHERE p.estado = 'Activo' AND i.stock_actual <= i.stock_minimo;
 
 -- ============================ 3. CIERRE DEL PUESTO =================
--- Cada persona cierra su propia caja (cierres_caja). Cuando TODAS las cajas
--- del puesto están cerradas, cualquiera del puesto hace el cierre del puesto:
+-- Cada persona cierra su propia c. Cuando TODAS las caja del puesto están cerradas, cualquiera del puesto hace el cierre del puesto:
 -- suma los cierres individuales en un solo cierre del día.
 CREATE TABLE cierres_puesto (
   id_cierre_puesto  INT AUTO_INCREMENT PRIMARY KEY,
@@ -551,7 +516,7 @@ CREATE TRIGGER trg_cpdet_no_update BEFORE UPDATE ON cierres_puesto_detalle FOR E
 CREATE TRIGGER trg_cpdet_no_delete BEFORE DELETE ON cierres_puesto_detalle FOR EACH ROW
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El detalle del cierre del puesto no se borra.';
 
--- ============================ 4. AJUSTES DESPUÉS DEL CIERRE (RF-016) ===
+-- 4. AJUSTES DESPUÉS DEL CIERRE 
 -- El cierre confirmado NUNCA se modifica. Un ajuste es un registro aparte:
 --   Correccion_conteo  -> el efectivo contado real era otro
 --   Egreso_omitido     -> salió plata del cajón y no se registró
@@ -594,7 +559,7 @@ CREATE TABLE ajustes_post_cierre (
 CREATE TRIGGER trg_apc_no_delete BEFORE DELETE ON ajustes_post_cierre FOR EACH ROW
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Un ajuste después del cierre no se borra.';
 
--- DELIMITER: este trigger tiene un IF con ; adentro (Workbench y la consola lo necesitan)
+
 DELIMITER //
 CREATE TRIGGER trg_apc_solo_resolver BEFORE UPDATE ON ajustes_post_cierre FOR EACH ROW
   IF OLD.estado <> 'Pendiente' OR NEW.estado = 'Pendiente'
@@ -606,15 +571,7 @@ CREATE TRIGGER trg_apc_solo_resolver BEFORE UPDATE ON ajustes_post_cierre FOR EA
 //
 DELIMITER ;
 
--- ============================ 5. DATOS DE PRUEBA ===================
--- Solo para desarrollo y demostración. Generados para que TODO cuadre: el stock sale de
--- entradas − ventas − mermas, cada cierre coincide con v_efectivo_jornada y los saldos de
--- fiados y facturas salen de los abonos y pagos registrados.
--- Fechas relativas a hoy: el historial siempre son los últimos 9 días; hoy el Dueño ya abrió caja.
--- Usuarios (todos con la misma contraseña de prueba): soporte (Administrador), cmendoza (Dueño),
--- afelipe (Vendedor), lgomez (Vendedora encargada), mrojas (Dueña del puesto 2).
--- Después de ejecutar: php artisan ledgera:cifrar-datos
-
+-- ============================ DATOS DE PRUEBA ===================
 SET @hoy = CURDATE();
 SET @hash = '$2y$10$.gUZKfDl0dbq1SP/t5xxpuxC4nMIzYH5HpYL3/8uyzoEdM9TvgtmC';
 
