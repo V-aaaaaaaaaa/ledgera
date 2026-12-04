@@ -205,7 +205,6 @@
   $('btnGuardar').addEventListener('click', guardar);
   const volver = () => { window.location.href = window.LEDGERA.base + '/dashboard'; };
   $('btnBack').addEventListener('click', volver);
-  document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', volver));
   if (window.LEDGERA.usuario) $('headerUserName').textContent = window.LEDGERA.usuario.nombre;
   $('soporte').addEventListener('input', () => {
     $('soporte').value = $('soporte').value.replace(/[^A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ .,#\/-]/g, '');

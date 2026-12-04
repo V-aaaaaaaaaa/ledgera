@@ -25,12 +25,7 @@
         <p class="egr__cargando" id="cargando">Cargando…</p>
 
         {{-- Caja cerrada --}}
-        <section class="egr__vacio" id="sinCaja" hidden>
-            <i class="fas fa-lock"></i>
-            <h2>La caja está cerrada</h2>
-            <p>Ábrela desde el inicio para registrar gastos y pagos.</p>
-            <button type="button" class="egr__btn" data-volver>Ir al inicio</button>
-        </section>
+        <x-caja-cerrada id="sinCaja" hidden mensaje="Ábrela desde el inicio para registrar gastos y pagos." />
 
         <section id="conCaja" hidden>
             {{-- Totales de hoy --}}

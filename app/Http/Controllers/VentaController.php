@@ -7,17 +7,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use App\Models\Auditoria;
 use App\Services\CajaService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
 
 class VentaController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, CajaService $caja): View
     {
         $actor = $request->user();
 
-        abort_unless($actor->id_puesto, 403);
+        if (!$caja->abierta($actor)) {
+            return view('operativo.ventas-caja-cerrada');
+        }
 
         $catalogo = DB::table('productos as p')
             ->join(
@@ -231,11 +234,12 @@ class VentaController extends Controller
 
             $jornada = $caja->abierta($actor, true);
 
-            abort_unless(
-                $jornada,
-                409,
-                'Debes abrir tu caja antes de registrar ventas.'
-            );
+            if (!$jornada) {
+                throw new HttpResponseException(response()->json([
+                    'ok' => false,
+                    'mensaje' => 'Debes abrir tu caja antes de registrar ventas.',
+                ], 409));
+            }
 
             // Verificar que el cliente pertenece al puesto.
 
