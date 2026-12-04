@@ -5,11 +5,22 @@
 // =====================================================
 (function () {
   const $ = (id) => document.getElementById(id);
+  const MAXIMO_CONTADO_CENTAVOS = 99999999900;
   let datos = null;
 
-  const pesos = (n) => '$' + Number(n || 0).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+  const moneda = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pesos = (n) => moneda.format(Number(n));
+  const aCentavos = (n) => Math.round(Number(n) * 100);
   const numero = (s) => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
   const mostrar = (id, si) => { $(id).hidden = !si; };
+
+  function leerContado() {
+    const valor = $('contado').value.trim();
+    if (!/^(?:\d{1,9}|\d{1,3}(?:\.\d{3}){1,2})(?:,\d{1,2})?$/.test(valor)) return null;
+    const [entero, decimal = ''] = valor.replace(/\./g, '').split(',');
+    const centavos = Number(entero) * 100 + Number(decimal.padEnd(2, '0'));
+    return centavos <= MAXIMO_CONTADO_CENTAVOS ? centavos : null;
+  }
 
   // Puntos de miles mientras escribe (solo números)
   function formatoMonto(input) {
@@ -35,30 +46,40 @@
 
   // ---------- Cargar y pintar ----------
   async function cargar() {
+    datos = null;
+    $('btnCerrar').disabled = true;
+    $('reintentarResumen').disabled = true;
+    mostrar('cargando', true);
+    mostrar('conCaja', false);
+    mostrar('resumenMiCaja', false);
+    mostrar('sinCaja', false);
+
     const r = await llamar('/resumen');
     mostrar('cargando', false);
-    if (!r.ok) { error('msg', r.mensaje); mostrar('conCaja', true); return; }
+    if (!r.ok) {
+      error('msgResumen', r.mensaje || 'No se pudo cargar el resumen de caja.');
+      $('reintentarResumen').disabled = false;
+      mostrar('reintentarResumen', true);
+      return;
+    }
+
+    error('msgResumen', '');
+    mostrar('reintentarResumen', false);
 
     datos = r;
-    if (!r.abierta) { mostrar('sinCaja', true); mostrar('conCaja', false); return; }
+    if (!r.abierta) { mostrar('sinCaja', true); return; }
 
     const c = r.cuentas;
-    const monedaResumen = n => Number(n).toLocaleString('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2
-    });
 
     const totalVentas =
       Number(c.ventas_efectivo) +
       Number(c.ventas_digital) +
       Number(c.ventas_credito);
 
-    $('miTotalVentas').textContent = monedaResumen(totalVentas);
-    $('miVentasEfectivo').textContent = monedaResumen(c.ventas_efectivo);
-    $('miVentasDigital').textContent = monedaResumen(c.ventas_digital);
-    $('miVentasFiado').textContent = monedaResumen(c.ventas_credito);
+    $('miTotalVentas').textContent = pesos(totalVentas);
+    $('miVentasEfectivo').textContent = pesos(c.ventas_efectivo);
+    $('miVentasDigital').textContent = pesos(c.ventas_digital);
+    $('miVentasFiado').textContent = pesos(c.ventas_credito);
 
     mostrar('resumenMiCaja', true);
     const j = r.jornada;
@@ -79,49 +100,57 @@
     $('umbral').textContent = pesos(r.umbral);
     mostrar('btnUmbral', r.es_dueno);
     mostrar('conCaja', true);
+    $('btnCerrar').disabled = false;
     revisarDiferencia();
   }
 
   // ---------- Diferencia en vivo ----------
   function revisarDiferencia() {
     if (!datos || !datos.abierta) return;
-    const escrito = $('contado').value.trim() !== '';
-    const dif = numero($('contado').value) - datos.cuentas.efectivo_esperado;
+    const contado = leerContado();
     const el = $('diferencia');
 
-    if (!escrito) { el.hidden = true; mostrar('bloqueExplicacion', false); return; }
+    if (contado === null) { el.hidden = true; mostrar('bloqueExplicacion', false); return; }
 
+    const dif = contado - aCentavos(datos.cuentas.efectivo_esperado);
     el.hidden = false;
     el.className = 'cierre__dif';
     if (dif === 0) { el.textContent = '✓ La caja cuadra'; el.classList.add('ok'); }
-    else if (dif > 0) { el.textContent = `Sobran ${pesos(dif)}`; el.classList.add('aviso'); }
-    else { el.textContent = `Faltan ${pesos(-dif)}`; el.classList.add('aviso'); }
+    else if (dif > 0) { el.textContent = `Sobran ${pesos(dif / 100)}`; el.classList.add('aviso'); }
+    else { el.textContent = `Faltan ${pesos(-dif / 100)}`; el.classList.add('aviso'); }
 
-    const pasa = Math.abs(dif) > datos.umbral;
+    const pasa = Math.abs(dif) > aCentavos(datos.umbral);
     if (pasa) el.classList.add('mal');
     mostrar('bloqueExplicacion', pasa);
   }
 
   // ---------- Cerrar ----------
   function pedirConfirmacion() {
+    if (!datos?.abierta) return;
     error('msg', '');
     if ($('contado').value.trim() === '') return error('msg', 'Escribe cuánto efectivo contaste (puede ser 0).');
 
-    const dif = numero($('contado').value) - datos.cuentas.efectivo_esperado;
-    if (Math.abs(dif) > datos.umbral && !$('explicacion').value.trim()) {
+    const contado = leerContado();
+    if (contado === null) return error('msg', 'Escribe un monto válido con hasta dos decimales.');
+
+    const dif = contado - aCentavos(datos.cuentas.efectivo_esperado);
+    if (Math.abs(dif) > aCentavos(datos.umbral) && !$('explicacion').value.trim()) {
       $('explicacion').focus();
       return error('msg', 'La diferencia supera el límite. Escribe qué pasó.');
     }
 
     $('textoConfirmar').textContent =
-      `Esperado ${pesos(datos.cuentas.efectivo_esperado)} · Contado ${pesos(numero($('contado').value))}`;
+      `Esperado ${pesos(datos.cuentas.efectivo_esperado)} · Contado ${pesos(contado / 100)}`;
     mostrar('modalConfirmar', true);
   }
 
   async function cerrar() {
+    if (!datos?.abierta || $('siConfirmar').disabled) return;
+    const contado = leerContado();
+    if (contado === null) return;
     $('siConfirmar').disabled = true;     // evita doble cierre por doble toque
     const r = await llamar('', 'POST', {
-      efectivo_contado: numero($('contado').value),
+      efectivo_contado: contado / 100,
       esperado_visto: datos.cuentas.efectivo_esperado,
       explicacion: $('explicacion').value.trim() || null
     });
@@ -138,6 +167,8 @@
     const dif = c.diferencia === 0 ? 'La caja cuadró.'
       : c.diferencia > 0 ? `Sobraron ${pesos(c.diferencia)}.` : `Faltaron ${pesos(-c.diferencia)}.`;
     $('resultado').textContent = `Esperado ${pesos(c.esperado)} · Contado ${pesos(c.contado)}. ${dif}`;
+    datos = null;
+    $('btnCerrar').disabled = true;
     mostrar('conCaja', false);
     mostrar('listo', true);
     // Al cerrar mi caja, puede que ya se pueda hacer el cierre del puesto
@@ -163,9 +194,13 @@
   }
 
   // ---------- Eventos ----------
-  formatoMonto($('contado'));
   formatoMonto($('nuevoUmbral'));
   $('contado').addEventListener('input', revisarDiferencia);
+  $('contado').addEventListener('blur', () => {
+    const contado = leerContado();
+    if (contado !== null) $('contado').value = (contado / 100).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  });
+  $('reintentarResumen').addEventListener('click', cargar);
   $('btnCerrar').addEventListener('click', pedirConfirmacion);
   $('siConfirmar').addEventListener('click', cerrar);
   $('noConfirmar').addEventListener('click', () => mostrar('modalConfirmar', false));

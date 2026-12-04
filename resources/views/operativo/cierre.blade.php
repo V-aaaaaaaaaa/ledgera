@@ -72,6 +72,8 @@
         @endif
 
         <p class="cierre__cargando" id="cargando">Cargando…</p>
+        <p class="cierre__msg" id="msgResumen" role="alert" hidden></p>
+        <button type="button" class="cierre__btn" id="reintentarResumen" hidden>Reintentar</button>
 
         <section class="control-panel" id="resumenMiCaja" hidden>
             <p class="control-etiqueta">Mi caja individual</p>
@@ -153,7 +155,7 @@
                 </label>
                 <div class="cierre__monto">
                     <span>$</span>
-                    <input type="text" id="contado" inputmode="numeric" autocomplete="off" placeholder="0">
+                    <input type="text" id="contado" inputmode="decimal" autocomplete="off" placeholder="0">
                 </div>
                 <p class="cierre__dif" id="diferencia" hidden></p>
                 <div id="bloqueExplicacion" hidden>
@@ -166,7 +168,7 @@
                     <button type="button" class="cierre__link" id="btnUmbral" hidden>Cambiar</button>
                 </p>
                 <p class="cierre__msg" id="msg" role="alert" hidden></p>
-                <button type="button" class="cierre__btn" id="btnCerrar">Cerrar caja</button>
+                <button type="button" class="cierre__btn" id="btnCerrar" disabled>Cerrar caja</button>
             </div>
         </section>
 
